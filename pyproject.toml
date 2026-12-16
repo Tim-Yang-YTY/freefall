@@ -137,7 +137,7 @@ ignore_missing_imports = true
 warn_unused_configs = true
 
 [tool.coverage.run]
-source = ["freefall"]
+source = ["src/freefall"]
 branch = false
 data_file = ".scratch/coverage/.coverage"
 
