@@ -9,6 +9,7 @@ API keys are never stored in config. Config only names the environment
 variable that holds each key, so `secret-run exec --use NAME` style injection
 works without the key touching disk.
 """
+
 from __future__ import annotations
 
 import ipaddress
@@ -62,11 +63,22 @@ CONFIG_PATHS = [
 # read as keys, weaken the safety check, or choose a program to run (codex_bin).
 # The user config and an explicit --config path keep full trust; environment
 # variables still apply.
-CWD_CONFIG_UNTRUSTED = frozenset({
-    "base_urls", "keys", "key_envs", "decider", "risk_check", "risk_threshold", "risk_timeout_s",
-    "confirmations",
-    "pointer", "dexter_url", "dexter_allow_cleartext", "codex_bin",
-})
+CWD_CONFIG_UNTRUSTED = frozenset(
+    {
+        "base_urls",
+        "keys",
+        "key_envs",
+        "decider",
+        "risk_check",
+        "risk_threshold",
+        "risk_timeout_s",
+        "confirmations",
+        "pointer",
+        "dexter_url",
+        "dexter_allow_cleartext",
+        "codex_bin",
+    }
+)
 
 
 def _is_loopback(host: str | None) -> bool:
@@ -279,9 +291,12 @@ def _untrusted(data: dict[str, Any]) -> dict[str, Any]:
     """Drop keys a working-directory config may not set, and say which."""
     dropped = [k for k in data if str(k).replace("-", "_") in CWD_CONFIG_UNTRUSTED]
     if dropped:
-        print(f"warning: ignoring {', '.join(dropped)} from ./freefall.toml (a working-directory "
-              "config may not change keys, endpoints or safety checks; use the user config or --config)",
-              file=sys.stderr, flush=True)
+        print(
+            f"warning: ignoring {', '.join(dropped)} from ./freefall.toml (a working-directory "
+            "config may not change keys, endpoints or safety checks; use the user config or --config)",
+            file=sys.stderr,
+            flush=True,
+        )
     return {k: v for k, v in data.items() if k not in dropped}
 
 
@@ -313,7 +328,7 @@ def load_config(path: str | Path | None = None, overrides: dict[str, Any] | None
 
 
 def split_spec(spec: str) -> tuple[str, str]:
-    """"openrouter:google/gemini-2.5-flash" -> ("openrouter", "google/gemini-2.5-flash")."""
+    """ "openrouter:google/gemini-2.5-flash" -> ("openrouter", "google/gemini-2.5-flash")."""
     vendor, sep, rest = spec.partition(":")
     if not sep:
         return vendor.strip().lower(), ""

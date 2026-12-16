@@ -6,6 +6,7 @@ Dev tool only (needs Pillow). Crops the regions of mock-final-1440-light.png
 that show each component and pairs them with the screenshots from
 scripts/ui-shots.sh.
 """
+
 import sys
 from pathlib import Path
 

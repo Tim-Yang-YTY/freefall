@@ -7,6 +7,7 @@ addressed to the agent with p >= `act_threshold`, `on_intent(partial)` fires
 and the brain can start. The final transcript is delivered later through
 `on_final` so the brain can correct course.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -125,7 +126,9 @@ class VoicePipeline:
                         last_partial = time.monotonic()
                         self._fired = False
                     elif ev.kind == "speech":
-                        if time.monotonic() - last_partial >= self.partial_every_s and (pending is None or pending.done()):
+                        if time.monotonic() - last_partial >= self.partial_every_s and (
+                            pending is None or pending.done()
+                        ):
                             last_partial = time.monotonic()
                             pending_fired = False
                             pending = asyncio.create_task(partial(ev.pcm, rate))

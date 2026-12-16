@@ -1,4 +1,5 @@
 """Live mode: offline tests (fake backend, local session, no network)."""
+
 import array
 import asyncio
 import json
@@ -33,7 +34,9 @@ FIXTURE = [
 
 
 def tone(seconds, amp=0.3, rate=24000):
-    a = array.array("h", (int(amp * 32767 * math.sin(2 * math.pi * 220 * i / rate)) for i in range(int(seconds * rate))))
+    a = array.array(
+        "h", (int(amp * 32767 * math.sin(2 * math.pi * 220 * i / rate)) for i in range(int(seconds * rate)))
+    )
     return a.tobytes()
 
 
@@ -64,11 +67,22 @@ def test_voiced_and_resample():
 
 
 def test_usage_cost():
-    u = usage_from({"promptTokensDetails": [{"modality": "AUDIO", "tokenCount": 1000}, {"modality": "IMAGE", "tokenCount": 2000},
-                                            {"modality": "TEXT", "tokenCount": 500}], "responseTokenCount": 30, "thoughtsTokenCount": 20})
+    u = usage_from(
+        {
+            "promptTokensDetails": [
+                {"modality": "AUDIO", "tokenCount": 1000},
+                {"modality": "IMAGE", "tokenCount": 2000},
+                {"modality": "TEXT", "tokenCount": 500},
+            ],
+            "responseTokenCount": 30,
+            "thoughtsTokenCount": 20,
+        }
+    )
     assert (u.in_audio, u.in_image, u.in_text, u.out_text) == (1000, 2000, 500, 50)
     assert abs(u.cost("gemini-4-live") - (1000 * 3 + 2000 * 1 + 500 * 0.75 + 50 * 4.5) / 1e6) < 1e-12
-    o = oa_usage({"input_token_details": {"audio_tokens": 10, "image_tokens": 5}, "output_token_details": {"text_tokens": 3}})
+    o = oa_usage(
+        {"input_token_details": {"audio_tokens": 10, "image_tokens": 5}, "output_token_details": {"text_tokens": 3}}
+    )
     assert (o.in_audio, o.in_image, o.out_text) == (10, 5, 3)
     assert Usage().cost("unknown-model") == 0.0
 
@@ -87,14 +101,18 @@ class StubGeminiSession:
 
 def test_gemini_events_parsing():
     b = GeminiLiveBackend(api_key="k")
-    b.session = StubGeminiSession([
-        {"voiceActivity": {"type": "ACTIVITY_START"}},
-        {"serverContent": {"inputTranscription": {"text": "search for Jev"}}},
-        {"toolCall": {"functionCalls": [{"id": "c1", "name": "act", "args": {"lines": ["press enter"]}}]}},
-        {"serverContent": {"interrupted": True}},
-        {"serverContent": {"outputTranscription": {"text": "Done."}, "turnComplete": True},
-         "usageMetadata": {"promptTokenCount": 10, "responseTokenCount": 2}},
-    ])
+    b.session = StubGeminiSession(
+        [
+            {"voiceActivity": {"type": "ACTIVITY_START"}},
+            {"serverContent": {"inputTranscription": {"text": "search for Jev"}}},
+            {"toolCall": {"functionCalls": [{"id": "c1", "name": "act", "args": {"lines": ["press enter"]}}]}},
+            {"serverContent": {"interrupted": True}},
+            {
+                "serverContent": {"outputTranscription": {"text": "Done."}, "turnComplete": True},
+                "usageMetadata": {"promptTokenCount": 10, "responseTokenCount": 2},
+            },
+        ]
+    )
 
     async def run():
         return [e async for e in b.events()]
@@ -189,7 +207,8 @@ def test_openai_crops_cannot_outlive_their_screen(monkeypatch):
     asyncio.run(run())
     # No deletes referencing image IDs from the old connection.
     assert [json.loads(c.args[0])["type"] for c in second.send.await_args_list] == [
-        "session.update", "conversation.item.create"
+        "session.update",
+        "conversation.item.create",
     ]
 
 
@@ -412,7 +431,9 @@ def test_live_protocol_events_route_audio_and_stop():
         s.media(bytes([2]) + b"\0" * 12 + tone(0.04))
         await asyncio.sleep(0.05)
         heard = s.live.metrics.audio_s
-        await s.receive(json.dumps({"type": "computer.input.nack", "data": {"scope": "escape", "cmd_ids": [], "released": []}}))
+        await s.receive(
+            json.dumps({"type": "computer.input.nack", "data": {"scope": "escape", "cmd_ids": [], "released": []}})
+        )
         types = [json.loads(m)["type"] for m in s.ws.sent if isinstance(m, str)]
         return heard, s.live, types, len(s.audio)
 

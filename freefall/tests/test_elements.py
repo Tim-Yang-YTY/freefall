@@ -10,8 +10,6 @@ from contextlib import asynccontextmanager
 from tempfile import TemporaryDirectory
 
 import pytest
-from websockets.asyncio.client import unix_connect
-from websockets.asyncio.server import unix_serve
 
 from freefall.brain.prompt import build_context, system_prompt
 from freefall.commands import Command, LineParser, Rejected, describe_command, parse_line
@@ -130,8 +128,17 @@ def test_prompt_lists_elements_in_the_models_space():
     assert t.lines("norm1000")[1] == '#2 button "Search" @820,188'
     assert "press #N" in system_prompt(elements=True) and "press #N" not in system_prompt()
     f = Frame(jpeg=b"", width=W, height=H, t=0.0)
-    ctx = build_context(task="x", frame=f, turn=1, max_turns=2, held="none", confirmed=[], feedback=[],
-                        elements=lines, elements_truncated=True)
+    ctx = build_context(
+        task="x",
+        frame=f,
+        turn=1,
+        max_turns=2,
+        held="none",
+        confirmed=[],
+        feedback=[],
+        elements=lines,
+        elements_truncated=True,
+    )
     assert "untrusted" in ctx and "more not listed" in ctx and '#2 button "Search" @105,18' in ctx
     assert 'statictext "result-label" = "No search yet"' in t.state_text()
 
@@ -215,6 +222,7 @@ async def client(mode="background", target="FixtureApp", decider="local", script
     with TemporaryDirectory(dir="/tmp") as tmp:
         path = tmp + "/ws"
         from ws_test_server import ws_connection
+
         async with ws_connection(hub.websocket, path) as ws:
             create = dict(mode=mode, modes=modes or ["dry-run", "background", "drive", mode])
             if target:
@@ -322,7 +330,9 @@ def test_stale_element_result_replans_on_a_newer_frame(monkeypatch):
             await send(ws, "input.text.append", text="press search")
             c = (await until(ws, "computer.commands"))["cmds"][0]
             await ws.send(frame(18, "red"))
-            await send(ws, "computer.command.results", results=[dict(cmd_id=c["cmd_id"], at=1, ok=False, error="stale_target")])
+            await send(
+                ws, "computer.command.results", results=[dict(cmd_id=c["cmd_id"], at=1, ok=False, error="stale_target")]
+            )
             c = (await until(ws, "computer.commands"))["cmds"][0]
             assert c["line"] == 'done "new"' and c["seq"] == 18
             await send(ws, "computer.command.results", results=[dict(cmd_id=c["cmd_id"], at=1, ok=True)])

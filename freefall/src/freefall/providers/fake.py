@@ -1,5 +1,6 @@
 """Scripted provider for tests and offline demos: streams canned text in
 small chunks with optional delays, like a real model."""
+
 from __future__ import annotations
 
 import asyncio
@@ -19,7 +20,7 @@ DEMO_SCRIPT = (
 )
 ANDROID_DEMO_SCRIPT = (
     'say "Android dry run. No taps or typing are executed."\n'
-    'click 100 200\n'
+    "click 100 200\n"
     'done "Android preview complete. Nothing was executed."\n'
 )
 SCRIPTS = {"demo": DEMO_SCRIPT, "android-demo": ANDROID_DEMO_SCRIPT}

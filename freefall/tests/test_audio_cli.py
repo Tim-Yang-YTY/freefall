@@ -55,9 +55,9 @@ def test_vad_counts_partial_milliseconds_at_thresholds():
     vad = EnergyVAD(rate=rate)
     voiced = b"\x00\x20"
     assert not vad.feed(voiced * 3968)  # One sample short of 90 ms.
-    start, = vad.feed(voiced)
+    (start,) = vad.feed(voiced)
     assert (start.kind, start.t) == ("start", 0.09)
-    speech, = vad.feed(bytes(2 * 22049))  # One sample short of 500 ms.
+    (speech,) = vad.feed(bytes(2 * 22049))  # One sample short of 500 ms.
     assert speech.kind == "speech"
     assert [(e.kind, e.t) for e in vad.feed(bytes(2))] == [("speech", 0.59), ("end", 0.59)]
 
@@ -67,7 +67,7 @@ def test_vad_flush_timestamp_includes_idle_samples():
     for _ in range(1000):
         vad.feed(bytes(2 * 17))
     vad.feed(tone(0.09))
-    end, = vad.flush()
+    (end,) = vad.flush()
     assert end.t == (17000 + 1440) / RATE
 
 
@@ -103,7 +103,9 @@ def test_voice_pipeline_ignores_background_talk(tmp_path):
     path = tmp_path / "talk.wav"
     write_wav(path, tone(0.8) + silence(0.8), RATE)
     intents = []
-    pipe = VoicePipeline(FakeSTT("yeah see you tomorrow"), FakeDecider({"addressed_to_agent": 0.1}), on_intent=intents.append)
+    pipe = VoicePipeline(
+        FakeSTT("yeah see you tomorrow"), FakeDecider({"addressed_to_agent": 0.1}), on_intent=intents.append
+    )
     events = asyncio.run(pipe.run(wav_chunks(path, realtime=False)))
     assert intents == [] and [e.kind for e in events][-1] == "ignored"
 
@@ -135,9 +137,22 @@ def test_cli_parser_and_replay(tmp_path, capsys):
         {"t": 0, "type": "session", "provider": "fake:s", "decider": "local", "live": False},
         {"t": 0.1, "type": "turn", "turn": 1, "frame_seq": 1},
         {"t": 0.5, "type": "turn_done", "turn": 1, "text": "click 1 1\n"},
-        {"t": 0.6, "type": "timing", "turn": 1, "index": 1, "command": "click 1 1", "frame_t": 0.0,
-         "request_t": 0.1, "headers_t": 0.2, "line_start_t": 0.3, "line_done_t": 0.35, "dispatched_t": 0.4,
-         "app_response_t": None, "feedback_t": None, "extra": {}},
+        {
+            "t": 0.6,
+            "type": "timing",
+            "turn": 1,
+            "index": 1,
+            "command": "click 1 1",
+            "frame_t": 0.0,
+            "request_t": 0.1,
+            "headers_t": 0.2,
+            "line_start_t": 0.3,
+            "line_done_t": 0.35,
+            "dispatched_t": 0.4,
+            "app_response_t": None,
+            "feedback_t": None,
+            "extra": {},
+        },
         {"t": 0.7, "type": "run_done", "status": "done", "summary": "ok"},
     ]
     run.write_text("\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8")

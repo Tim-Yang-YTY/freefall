@@ -177,9 +177,7 @@ class Session:
         self.validate_mode(self.mode)
         if data.get("displays"):
             self.display = data["displays"][0]["id"]
-        self.displays = {
-            d["id"]: d for d in displays if isinstance(d, dict) and type(d.get("id")) is int
-        }
+        self.displays = {d["id"]: d for d in displays if isinstance(d, dict) and type(d.get("id")) is int}
         self.capabilities = {c for c in data.get("capabilities", []) if isinstance(c, str)}
         target = data.get("target_app")
         if target is not None and not (isinstance(target, str) and len(target) <= 256 and target.isprintable()):
@@ -205,7 +203,7 @@ class Session:
     def media(self, msg):
         kind, ts, seq = HEADER.unpack_from(msg)
         if not math.isfinite(ts) or ts < 0:
-            raise ValueError('invalid timestamp')
+            raise ValueError("invalid timestamp")
         payload = msg[HEADER.size :]
         if kind == 2 and self.live is not None:
             if len(payload) % 2:
@@ -269,9 +267,7 @@ class Session:
                 await self.start(text)
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]  # local only, for logs and benches
-            await self.emit(
-                "error", code="audio", message="Cannot transcribe or start task"
-            )
+            await self.emit("error", code="audio", message="Cannot transcribe or start task")
 
     async def receive(self, msg):
         if isinstance(msg, bytes):
@@ -283,25 +279,17 @@ class Session:
             raise ValueError("invalid event data")
         match event["type"]:
             case "media.frame.meta":
-                if type(d["seq"]) is not int or ("display" in d and (
-                    type(d["display"]) is not int or not 0 <= d["display"] <= 0xFFFFFFFF
-                )):
+                if type(d["seq"]) is not int or (
+                    "display" in d and (type(d["display"]) is not int or not 0 <= d["display"] <= 0xFFFFFFFF)
+                ):
                     raise ValueError("invalid frame metadata")
                 for f in self.ring.latest(self.cfg.ring_size):
                     if f.seq == d["seq"]:
                         f.meta.update(
-                            {
-                                k: d[k]
-                                for k in ("display", "scale", "changed_rect", "region", "windows")
-                                if k in d
-                            }
+                            {k: d[k] for k in ("display", "scale", "changed_rect", "region", "windows") if k in d}
                         )
             case "input.audio.end":
-                if (
-                    not self.audio
-                    or self.transcription
-                    and not self.transcription.done()
-                ):
+                if not self.audio or self.transcription and not self.transcription.done():
                     raise ValueError("missing audio or busy")
                 # Where a spoken "click" lands: the pointer when the talk keys
                 # were released (instant commands).
@@ -351,11 +339,7 @@ class Session:
                 key = int(d["task_id"])
                 if not self.tasks.get(key):
                     raise ValueError("unknown task")
-                if self.current == key or (
-                    event["type"] == "task.activate"
-                    and self.job
-                    and not self.job.done()
-                ):
+                if self.current == key or (event["type"] == "task.activate" and self.job and not self.job.done()):
                     await self.stop()
                 if event["type"] == "task.activate":
                     await self.start(self.tasks.get(key).title, key=key)
@@ -441,9 +425,10 @@ class Session:
         if state_hint:
             b.hints.append("Client state (untrusted): " + json.dumps(state_hint)[:1024])
         if guide and self.guide_history:
-            b.hints.append("Earlier in this conversation (oldest first):\n" + "\n".join(
-                f"- User asked: {q!r}; you answered: {a}" for q, a in self.guide_history[-GUIDE_HISTORY:]
-            ))
+            b.hints.append(
+                "Earlier in this conversation (oldest first):\n"
+                + "\n".join(f"- User asked: {q!r}; you answered: {a}" for q, a in self.guide_history[-GUIDE_HISTORY:])
+            )
         return b
 
     def idle(self):
@@ -473,7 +458,9 @@ class Session:
             if early:
                 b.cfg.max_turns = 1
                 b.cfg.max_seconds = min(b.cfg.max_seconds, 8.0)
-                b.hints.append("The user is still speaking. Perform only the first useful navigation step. Do not invent missing text or details, submit, send, delete or pay; leave those for the complete instruction.")
+                b.hints.append(
+                    "The user is still speaking. Perform only the first useful navigation step. Do not invent missing text or details, submit, send, delete or pay; leave those for the complete instruction."
+                )
         except Exception:
             self.mode = previous
             raise
@@ -569,8 +556,17 @@ class Session:
             self.tasks.note("instant: " + "; ".join(b.confirmed), t.id)
             if failed or len(b.timings) < len(lines):
                 self.stopped.add(t.id)
-                why = failed[0].extra.get("error") if failed and failed[0].extra.get("error") else (
-                    "guide_mode" if failed and b.cfg.guide else "blocked by the safety gate" if failed else "stopped")
+                why = (
+                    failed[0].extra.get("error")
+                    if failed and failed[0].extra.get("error")
+                    else (
+                        "guide_mode"
+                        if failed and b.cfg.guide
+                        else "blocked by the safety gate"
+                        if failed
+                        else "stopped"
+                    )
+                )
                 why = self.INSTANT_ERRORS.get(why.split(":")[0], why)
                 await self.emit("error", code="instant", message=f"“{t.title[:80]}” did not run: {why}"[:300])
         except instant.InstantError as exc:
@@ -614,7 +610,7 @@ class Session:
         except Exception:
             await backend.close()
             await self.emit("live.state", on=False, provider=backend.name, error="cannot start the live session")
-            raise ValueError("live session failed to start")
+            raise ValueError("live session failed to start") from None
         self.live = agent
         self.audio.clear()
         await self.emit("live.state", on=True, provider=backend.name, fps=backend.max_fps, audio_rate=24000)
@@ -714,11 +710,7 @@ class Session:
     async def call(self, op, **args):
         if self.local and op == "run_task":
             self.validate_mode(args.get("mode") or self.mode)
-        if (
-            self.local
-            and op in ("observe", "run_task", "act", "decide")
-            and not self.capture
-        ):
+        if self.local and op in ("observe", "run_task", "act", "decide") and not self.capture:
             from ..capture.backends import make_backend
             from ..capture.capturer import Capturer
             from ..capture.displays import pick_display
@@ -776,7 +768,7 @@ class Session:
                 except asyncio.CancelledError:
                     if asyncio.current_task().cancelling():
                         raise
-                    raise ValueError("interrupted")
+                    raise ValueError("interrupted") from None
                 finally:
                     await self.label("Listening")
             case "decide":

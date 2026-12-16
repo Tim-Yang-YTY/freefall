@@ -37,7 +37,7 @@ def make(script, decider=None, delay=0.0, **cfg):
 
 
 def test_commands_dispatch_while_model_is_still_streaming():
-    script = "click 10 10\n" + "x" * 200 + "\ndone \"ok\"\n"
+    script = "click 10 10\n" + "x" * 200 + '\ndone "ok"\n'
     brain, provider, backend, _ = make(script, delay=0.005)
     result = asyncio.run(brain.run("test"))
     assert result.status == "done"
@@ -196,7 +196,7 @@ def test_early_step_done_is_off_in_dry_run_and_when_disabled():
 
 
 def test_small_changes_never_trigger_needs_replan():
-    brain, *_ = make(["done \"x\"\n"])
+    brain, *_ = make(['done "x"\n'])
     f = Frame(b"", 1000, 500, 0.0)
     f.meta["changed_rect"] = []
     assert brain._small_change(f)
@@ -209,7 +209,7 @@ def test_small_changes_never_trigger_needs_replan():
 
 
 def test_a_new_window_is_never_a_small_change():
-    brain, *_ = make(["done \"x\"\n"])
+    brain, *_ = make(['done "x"\n'])
     base = Frame(b"", 1000, 500, 0.0)
     base.meta["windows"] = 1
     f = Frame(b"", 1000, 500, 1.0)
@@ -240,8 +240,10 @@ def test_step_done_timeout_does_not_report_success_or_repeat_an_action():
             return await super().decide(questions, **kwargs)
 
     brain, provider, backend, _ = make(
-        'click 10 10\ndone "selected"\n', decider=TimeoutDecider({"risk": 0}),
-        dry_run=False, app_response_timeout_s=0.01,
+        'click 10 10\ndone "selected"\n',
+        decider=TimeoutDecider({"risk": 0}),
+        dry_run=False,
+        app_response_timeout_s=0.01,
     )
     result = asyncio.run(brain.run("select the row"))
     assert result.status == "unverified" and result.verified_p is None
@@ -284,15 +286,21 @@ def test_a_question_to_the_user_ends_the_run_instead_of_asking_again():
 def test_saying_while_acting_or_waiting_is_not_a_question():
     # Narration with an action, or with a wait for the page, keeps the run going.
     for turn in ('say "Opening Chrome"\npress cmd+space\n', 'say "Waiting for the page"\nwait 100\n'):
-        brain, provider, _, _ = make([turn, 'done "ok"\n'], dry_run=False, app_response_timeout_s=0.01,
-                                     early_done_threshold=None)
+        brain, provider, _, _ = make(
+            [turn, 'done "ok"\n'], dry_run=False, app_response_timeout_s=0.01, early_done_threshold=None
+        )
         result = asyncio.run(brain.run("open chrome"))
         assert result.status == "done" and result.turns == 2, turn
 
 
 def test_a_question_after_some_work_still_hands_over():
     scripts = ["click 10 10\n", 'note "two results"\nsay "Which of the two results do you want?"\n']
-    brain, provider, _, _ = make(scripts, decider=FakeDecider({"risk": 0, "step_done": 0.1}), max_turns=6,
-                                 dry_run=False, app_response_timeout_s=0.01)
+    brain, provider, _, _ = make(
+        scripts,
+        decider=FakeDecider({"risk": 0, "step_done": 0.1}),
+        max_turns=6,
+        dry_run=False,
+        app_response_timeout_s=0.01,
+    )
     result = asyncio.run(brain.run("open the result"))
     assert result.status == "asked" and result.turns == 2 and len(provider.calls) == 2

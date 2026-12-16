@@ -8,6 +8,7 @@ Freefall line commands as each action arrives.
 Unknown or unsupported actions (and blocked/unconfirmed safety decisions)
 become `say "..."` lines and are never silently dropped.
 """
+
 from __future__ import annotations
 
 import math
@@ -125,7 +126,9 @@ def normalize_gemini_key(raw: str) -> str | None:
     return "backspace" if sys.platform == "win32" and key == "delete" else key
 
 
-def _extract_xy(args: Mapping[str, Any], width: int, height: int, x_key: str = "x", y_key: str = "y") -> tuple[int, int] | None:
+def _extract_xy(
+    args: Mapping[str, Any], width: int, height: int, x_key: str = "x", y_key: str = "y"
+) -> tuple[int, int] | None:
     if x_key not in args or y_key not in args:
         return None
     try:

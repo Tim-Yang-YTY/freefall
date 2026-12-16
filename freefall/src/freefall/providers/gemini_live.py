@@ -8,6 +8,7 @@ explicit client barge-in cancellation, and configures both
 `contextWindowCompression` and `sessionResumption` so audio+video sessions
 survive past the 2-minute uncompressed limit and 10-minute socket lifetime.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -677,6 +678,7 @@ class GeminiLiveProvider:
 
             # Stream concurrent live screen frames if caller supplied an async iterator.
             if frames is not None:
+
                 async def _pump_frames() -> None:
                     async for frame in frames:
                         await session.send_frame(frame, wait=False)

@@ -49,13 +49,17 @@ def cfg_with(monkeypatch, **env):
 
 
 def test_anthropic_stream(mock, monkeypatch):
-    seen = mock(lambda r: sse([
-        {"type": "message_start", "message": {"usage": {"input_tokens": 12}}},
-        {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "click 1 "}},
-        {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "2\n"}},
-        {"type": "message_delta", "usage": {"output_tokens": 4}},
-        {"type": "message_stop"},
-    ]))
+    seen = mock(
+        lambda r: sse(
+            [
+                {"type": "message_start", "message": {"usage": {"input_tokens": 12}}},
+                {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "click 1 "}},
+                {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "2\n"}},
+                {"type": "message_delta", "usage": {"output_tokens": 4}},
+                {"type": "message_stop"},
+            ]
+        )
+    )
     p = get_provider("anthropic:claude-haiku-5-5", cfg_with(monkeypatch, ANTHROPIC_API_KEY="k"))
     assert "".join(collect(p)) == "click 1 2\n"
     body = json.loads(seen[0].content)
@@ -66,10 +70,18 @@ def test_anthropic_stream(mock, monkeypatch):
 
 
 def test_gemini_stream(mock, monkeypatch):
-    seen = mock(lambda r: sse([
-        {"candidates": [{"content": {"parts": [{"text": "thinking", "thought": True}, {"text": "press return\n"}]}}]},
-        {"usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 3}},
-    ]))
+    seen = mock(
+        lambda r: sse(
+            [
+                {
+                    "candidates": [
+                        {"content": {"parts": [{"text": "thinking", "thought": True}, {"text": "press return\n"}]}}
+                    ]
+                },
+                {"usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 3}},
+            ]
+        )
+    )
     p = get_provider("gemini:gemini-3.1-flash-lite", cfg_with(monkeypatch, GEMINI_API_KEY="g"))
     assert collect(p) == ["press return\n"]
     req = seen[0]
@@ -81,10 +93,14 @@ def test_gemini_stream(mock, monkeypatch):
 
 
 def test_openrouter_and_compatible(mock, monkeypatch):
-    seen = mock(lambda r: sse([
-        {"choices": [{"delta": {"content": "wait 5"}}]},
-        {"choices": [{"delta": {"content": "\n"}}], "usage": {"prompt_tokens": 7, "completion_tokens": 2}},
-    ]))
+    seen = mock(
+        lambda r: sse(
+            [
+                {"choices": [{"delta": {"content": "wait 5"}}]},
+                {"choices": [{"delta": {"content": "\n"}}], "usage": {"prompt_tokens": 7, "completion_tokens": 2}},
+            ]
+        )
+    )
     cfg = cfg_with(monkeypatch, OPENROUTER_API_KEY="o")
     p = get_provider("openrouter:any/model-id:free", cfg)
     assert p.model == "any/model-id:free"
@@ -100,7 +116,9 @@ def test_openrouter_and_compatible(mock, monkeypatch):
 
 
 def test_http_error_is_sanitized(mock, monkeypatch):
-    mock(lambda r: httpx.Response(404, json={"error": {"message": "model gone", "code": 404}, "user_id": "user_secret"}))
+    mock(
+        lambda r: httpx.Response(404, json={"error": {"message": "model gone", "code": 404}, "user_id": "user_secret"})
+    )
     p = get_provider("openrouter:x/y", cfg_with(monkeypatch, OPENROUTER_API_KEY="o"))
     with pytest.raises(ProviderError) as e:
         collect(p)
@@ -202,10 +220,14 @@ def test_gemini_thinking_defaults_and_400_retry(mock, monkeypatch):
 
 
 def test_anthropic_rejects_stream_without_message_stop(mock, monkeypatch):
-    mock(lambda r: sse([
-        {"type": "message_start", "message": {"usage": {"input_tokens": 12}}},
-        {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "partial response"}},
-    ]))
+    mock(
+        lambda r: sse(
+            [
+                {"type": "message_start", "message": {"usage": {"input_tokens": 12}}},
+                {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "partial response"}},
+            ]
+        )
+    )
     provider = get_provider("anthropic:test-model", cfg_with(monkeypatch, ANTHROPIC_API_KEY="fake-test-key"))
     with pytest.raises(ProviderError, match="ended before message_stop"):
         collect(provider, images=())

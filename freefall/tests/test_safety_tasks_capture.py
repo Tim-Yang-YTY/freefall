@@ -57,8 +57,20 @@ def test_remote_clearance_and_uncertain_local_targets():
     # Holds, drags, pastes, quitting and input while something is held run
     # without a prompt; only sends, deletes, payments and credentials ask.
     gate = SafetyGate(FakeDecider({"risk": 0}))
-    for line in ("press cmd+q", "press cmd+option+escape", "press cmd+v", "drag 1 2 3 4", "hold cmd",
-                 "press q", "release cmd", "hold mouse", "move 1 1", "release mouse", "hold shift", "click 5 5"):
+    for line in (
+        "press cmd+q",
+        "press cmd+option+escape",
+        "press cmd+v",
+        "drag 1 2 3 4",
+        "hold cmd",
+        "press q",
+        "release cmd",
+        "hold mouse",
+        "move 1 1",
+        "release mouse",
+        "hold shift",
+        "click 5 5",
+    ):
         assert run(gate.check(parse_line(line))).action == "allow", line
     local = SafetyGate(None)  # offline heuristic
     # A local keyword heuristic can escalate risk, but cannot clear a visual

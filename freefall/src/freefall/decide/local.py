@@ -3,6 +3,7 @@
 Used as the fallback when no decider key is configured and inside the safety
 gate when a remote decider times out.
 """
+
 from __future__ import annotations
 
 import re
@@ -30,7 +31,9 @@ IMPERATIVE = re.compile(
 def risk_level(text: str, levels: int = 5) -> float:
     """0 .. levels-1."""
     top = levels - 1
-    if RISKY.search(text) or re.search(r"发送|發送|删除|刪除|付款|支付|转账|轉帳|购买|購買|密码|密碼|卸载|卸載|清空|注销|註銷", text):
+    if RISKY.search(text) or re.search(
+        r"发送|發送|删除|刪除|付款|支付|转账|轉帳|购买|購買|密码|密碼|卸载|卸載|清空|注销|註銷", text
+    ):
         return float(top)
     if MILD.search(text):
         return float(max(1, top // 2))

@@ -6,6 +6,7 @@ writing. A single dispatcher task runs safety -> executor in order. After the
 stream ends, wait for the screen to react, then start the next turn with the
 newest frame, held modifiers and confirmed commands.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -20,8 +21,17 @@ from ..act.executor import ExecResult
 from ..act.mapping import Mapping
 from ..clock import ActionTiming, SessionClock
 from ..commands import (
-    GUIDE_VERBS, MAX_LABEL_CHARS, MUTATING, NORM1000, Command, LineParser, Rejected, coordinate_space, element_name,
-    parse_line, quote,
+    GUIDE_VERBS,
+    MAX_LABEL_CHARS,
+    MUTATING,
+    NORM1000,
+    Command,
+    LineParser,
+    Rejected,
+    coordinate_space,
+    element_name,
+    parse_line,
+    quote,
 )
 from ..decide import base as dq
 from ..decide.base import Decider
@@ -70,8 +80,11 @@ class BrainConfig:
 
 # Shortcuts the system handles, not the app in front (macOS names).
 GLOBAL_COMBOS = [
-    {"cmd", "space"}, {"cmd", "option", "space"}, {"control", "space"},
-    {"cmd", "tab"}, {"cmd", "shift", "tab"},
+    {"cmd", "space"},
+    {"cmd", "option", "space"},
+    {"control", "space"},
+    {"cmd", "tab"},
+    {"cmd", "shift", "tab"},
 ]
 
 
@@ -130,6 +143,7 @@ class FrameSource(Protocol):
 class CommandSink(Protocol):
     held: HeldState
     killswitch: KillSwitch
+
     async def execute(self, cmd: Command, frame: Frame | None) -> ExecResult: ...
     def release_all(self) -> list[OSEvent]: ...
 
@@ -303,14 +317,17 @@ class Brain:
                 self.feedback.append(
                     f"{cmd.as_written} refused: in Background mode keys reach only the app in front, so system "
                     "shortcuts like Spotlight (cmd+space) and the app switcher (cmd+tab) do nothing. "
-                    'To launch or switch to an app write open "App Name". The rest of that turn was skipped.')
+                    'To launch or switch to an app write open "App Name". The rest of that turn was skipped.'
+                )
                 self.print(f"  REFUSED {cmd.raw}: background mode")
                 self._log("background_refused", line=cmd.raw)
             self._finish_timing(timing)
             return
         self.confirmed.append(f"{cmd.as_written} (refused: guide mode never acts)")
-        self.feedback.append(f"{cmd.as_written} refused: Guide mode never acts. Show it with point, circle or arrow "
-                             "and let the user do it.")
+        self.feedback.append(
+            f"{cmd.as_written} refused: Guide mode never acts. Show it with point, circle or arrow "
+            "and let the user do it."
+        )
         self.print(f"  REFUSED {cmd.raw}: guide mode")
         self._log("guide_refused", line=cmd.raw)
         self._finish_timing(timing)
@@ -324,17 +341,27 @@ class Brain:
         if table is None or cmd.verb != "point_at":
             return cmd
         x, y = cmd.args["x"], cmd.args["y"]
-        hits = [(el["w"] * el["h"], n, el) for n, el in table.elements.items()
-                if el["x"] <= x < el["x"] + el["w"] and el["y"] <= y < el["y"] + el["h"]]
+        hits = [
+            (el["w"] * el["h"], n, el)
+            for n, el in table.elements.items()
+            if el["x"] <= x < el["x"] + el["w"] and el["y"] <= y < el["y"] + el["h"]
+        ]
         if not hits:
             return cmd
         _, n, el = min(hits, key=lambda h: (h[0], h[1]))
         label = cmd.args.get("label") or element_name(el)[:MAX_LABEL_CHARS]
         line = f"point #{n}" + (f" {quote(cmd.args['label'])}" if cmd.args.get("label") else "")
-        return Command("el_point", {"el": n, "element": el, "table": table.table, "label": label}, line, cmd.index,
-                       source=cmd.as_written)
+        return Command(
+            "el_point",
+            {"el": n, "element": el, "table": table.table, "label": label},
+            line,
+            cmd.index,
+            source=cmd.as_written,
+        )
 
-    async def _dispatch(self, cmd: Command, timing: ActionTiming, frame: Frame, assessment: asyncio.Task | None = None) -> None:
+    async def _dispatch(
+        self, cmd: Command, timing: ActionTiming, frame: Frame, assessment: asyncio.Task | None = None
+    ) -> None:
         if self.killswitch.stopped or self.interrupted.is_set():
             self.confirmed.append(f"{cmd.as_written} (skipped: interrupted)")
             if assessment is not None:
@@ -405,8 +432,10 @@ class Brain:
             timing.dispatched_t = self.clock.now()
             timing.extra["error"] = "no_pointer"
             self.confirmed.append(f"{cmd.raw} (error: no pointer lane)")
-            self.feedback.append("point is unavailable here: it needs FREEFALL_POINTER and a client with a target app. "
-                                 "Use click/move/scroll lines instead.")
+            self.feedback.append(
+                "point is unavailable here: it needs FREEFALL_POINTER and a client with a target app. "
+                "Use click/move/scroll lines instead."
+            )
             self._finish_timing(timing)
             return
         sub_index = 0
@@ -444,9 +473,18 @@ class Brain:
             self.feedback.append(f"{cmd.raw} ended: {result.status} {result.detail}".strip())
         if result.status in ("error", "stopped"):
             timing.extra["error"] = f"point_{result.status}"
-        self._log("point", instruction=instruction, status=result.status, detail=result.detail, steps=result.steps,
-                  step_ms=[round(v, 1) for v in result.step_ms], inference_ms=[round(v, 1) for v in result.inference_ms],
-                  setup_ms=round(result.setup_ms, 1), first_press_ms=result.first_press_ms, lines=result.lines)
+        self._log(
+            "point",
+            instruction=instruction,
+            status=result.status,
+            detail=result.detail,
+            steps=result.steps,
+            step_ms=[round(v, 1) for v in result.step_ms],
+            inference_ms=[round(v, 1) for v in result.inference_ms],
+            setup_ms=round(result.setup_ms, 1),
+            first_press_ms=result.first_press_ms,
+            lines=result.lines,
+        )
         self.last_point = result
         self._finish_timing(timing)
 
@@ -486,7 +524,12 @@ class Brain:
         a = cmd.args
         try:
             img = Image.open(BytesIO(frame.jpeg))
-            box = (max(0, a["x"]), max(0, a["y"]), min(frame.width, a["x"] + a["w"]), min(frame.height, a["y"] + a["h"]))
+            box = (
+                max(0, a["x"]),
+                max(0, a["y"]),
+                min(frame.width, a["x"] + a["w"]),
+                min(frame.height, a["y"] + a["h"]),
+            )
             crop = img.crop(box)
             scale = min(4.0, 640 / max(crop.width, crop.height, 1))
             if scale > 1:
@@ -531,7 +574,11 @@ class Brain:
         obs_t = max(frame.t, frame.meta.get("verified_t", frame.t))
         # feedback clock: this request includes the frames that showed earlier effects
         for t in self.timings:
-            if t.app_response_t is not None and t.feedback_t is None and t.extra.get("app_frame_seq", 1 << 30) <= frame.seq:
+            if (
+                t.app_response_t is not None
+                and t.feedback_t is None
+                and t.extra.get("app_frame_seq", 1 << 30) <= frame.seq
+            ):
                 t.feedback_t = request_t
         cursor_px = self._cursor_px(frame)
         a = self.tasks.active()
@@ -558,15 +605,27 @@ class Brain:
         self.feedback = []
         images = list(frames) + self.extra_images
         self.extra_images = []
-        prompt = system_prompt(self.space, pointer=self.pointer is not None and not self.cfg.guide, elements=bool(table),
-                               guide=self.cfg.guide, platform=self.cfg.platform)
+        prompt = system_prompt(
+            self.space,
+            pointer=self.pointer is not None and not self.cfg.guide,
+            elements=bool(table),
+            guide=self.cfg.guide,
+            platform=self.cfg.platform,
+        )
         messages = [Message("system", prompt), Message("user", context)]
         self.print(
             f"turn {turn}: frame #{frame.seq} age {1000 * (request_t - obs_t):.0f} ms, "
             f"{frame.width}x{frame.height}, {len(frame.jpeg) // 1024} KB -> {self.provider.name}"
         )
-        self._log("turn", turn=turn, frame_seq=frame.seq, frame_t=frame.t, request_t=request_t, context=context,
-                  elements=len(table) if table else 0)
+        self._log(
+            "turn",
+            turn=turn,
+            frame_seq=frame.seq,
+            frame_t=frame.t,
+            request_t=request_t,
+            context=context,
+            elements=len(table) if table else 0,
+        )
 
         parser = LineParser(width=frame.width, height=frame.height, space=self.space, elements=table if table else None)
         queue: asyncio.Queue = asyncio.Queue()
@@ -599,7 +658,6 @@ class Brain:
         line_start: float | None = None
         stopped = False
         text_parts: list[str] = []
-        timing_obj = None
 
         done_queued = False
 
@@ -718,7 +776,9 @@ class Brain:
             if self._small_change(f, base):
                 continue  # a caret, a counter, the pointer: not a stale plan
             plan = "; ".join(self.confirmed[-6:]) or self.task
-            answers = await self._decide([dq.needs_replan()], text=f"Task: {self.task}\nPlan so far: {plan}", images=[f])
+            answers = await self._decide(
+                [dq.needs_replan()], text=f"Task: {self.task}\nPlan so far: {plan}", images=[f]
+            )
             if answers and (answers[0].probability or 0) >= 0.6:
                 self.print(f"needs_replan p={answers[0].probability:.2f}: stopping this turn")
                 self.feedback.append("The screen changed unexpectedly; re-plan from the new screenshot.")
@@ -803,7 +863,8 @@ class Brain:
         if frame is None:
             return None
         answers = await self._decide(
-            [dq.step_done()], text=f"Task: {self.task}\nExpected effect: {summary}" + await self._app_state(frame),
+            [dq.step_done()],
+            text=f"Task: {self.task}\nExpected effect: {summary}" + await self._app_state(frame),
             images=[frame],
         )
         if not answers or answers[0].probability is None:
@@ -957,7 +1018,14 @@ class Brain:
         result.timings = self.timings
         for t in self.timings:
             self._log("timing", **t.to_dict())
-        self._log("run_done", status=result.status, summary=result.summary, turns=turn, commands=result.commands, error=result.error)
+        self._log(
+            "run_done",
+            status=result.status,
+            summary=result.summary,
+            turns=turn,
+            commands=result.commands,
+            error=result.error,
+        )
         return result
 
 

@@ -17,6 +17,7 @@ these ("open the settings and turn on dark mode", "type a reply to Anna"),
 returns None and goes to the model as before. No model, network or key is
 needed for a match.
 """
+
 from __future__ import annotations
 
 import math
@@ -33,7 +34,9 @@ MAX_NOTCHES = 30
 MAX_OPEN_CHARS = 60
 
 # Words that make a phrase a task for the model rather than an instant command.
-_TASKY = re.compile(r"\b(and|then|in|into|on|onto|to|with|for|from|at|about|after|before|until|so|that|which|if)\b|[,;:!?]", re.I)
+_TASKY = re.compile(
+    r"\b(and|then|in|into|on|onto|to|with|for|from|at|about|after|before|until|so|that|which|if)\b|[,;:!?]", re.I
+)
 _ARTICLE = re.compile(r"^(a|an|the|my|some|this|that|new)\b", re.I)
 _OPEN_NAME = re.compile(r"^[\w .'&+~/-]+$")
 _POLITE = re.compile(r"^(?:please\s+|hey\s+freefall[,\s]+|freefall[,\s]+|can you\s+|could you\s+)+", re.I)
@@ -212,8 +215,10 @@ def plan(intent: Intent, width: int, height: int, pointer: tuple[int, int] | Non
         return ["open " + quote(intent.text)]
     if k == "click":
         if pointer is None:
-            raise InstantError("Point at what to click, then hold the talk keys and say “click”: "
-                               "the pointer is not over the screen Freefall sees.")
+            raise InstantError(
+                "Point at what to click, then hold the talk keys and say “click”: "
+                "the pointer is not over the screen Freefall sees."
+            )
         if intent.count == 2:
             return [f"double {x} {y}"]
         return [f"click {x} {y}" + (" right" if intent.button == "right" else "")]

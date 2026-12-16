@@ -1,5 +1,6 @@
 """Issue #86: Background mode never plans global shortcuts, and `done` after
 `open "App"` is checked against the frontmost app."""
+
 import asyncio
 
 from freefall.brain import prompt
@@ -36,8 +37,10 @@ def test_global_shortcuts_are_recognised():
 
 
 def test_background_refuses_spotlight_and_skips_the_rest_of_the_turn():
-    scripts = ['press cmd+space\ntype "Google Chrome"\npress return\ndone "Opened Google Chrome."\n',
-               'open "Google Chrome"\ndone "Opened Google Chrome."\n']
+    scripts = [
+        'press cmd+space\ntype "Google Chrome"\npress return\ndone "Opened Google Chrome."\n',
+        'open "Google Chrome"\ndone "Opened Google Chrome."\n',
+    ]
     brain, provider, backend, _ = make(scripts, background=True, app_response_timeout_s=0.05, early_done_threshold=None)
     brain.cfg.dry_run = False
     brain.frontmost_app = lambda: "Google Chrome"
@@ -64,11 +67,14 @@ def test_same_app_matching():
 
 
 def test_done_after_open_is_refused_while_another_app_is_in_front():
-    scripts = ['open "Google Chrome"\ndone "Opened Google Chrome."\n',
-               'open "Google Chrome"\ndone "Opened Google Chrome."\n']
+    scripts = [
+        'open "Google Chrome"\ndone "Opened Google Chrome."\n',
+        'open "Google Chrome"\ndone "Opened Google Chrome."\n',
+    ]
     decider = FakeDecider({"risk": 0, "step_done": 0.95})  # the pixel judge alone would pass it
-    brain, provider, backend, _ = make(scripts, decider=decider, max_turns=2, app_response_timeout_s=0.05,
-                                       early_done_threshold=None)
+    brain, provider, backend, _ = make(
+        scripts, decider=decider, max_turns=2, app_response_timeout_s=0.05, early_done_threshold=None
+    )
     brain.cfg.dry_run = False
     brain.frontmost_app = lambda: "Safari"
     result = asyncio.run(brain.run("open Google Chrome"))

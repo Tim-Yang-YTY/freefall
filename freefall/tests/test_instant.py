@@ -102,7 +102,12 @@ def test_plan_lines_parse_and_pass_through_the_gate():
     for text in ["scroll down", "next tab", "zoom in", "press cmd+t", "type hi", "open Safari"]:
         lines += instant.plan(instant.match(text), 640, 400)
     assert lines == [
-        "scroll 320 200 0 360", "press control+tab", "press cmd+=", "press cmd+t", 'type "hi"', 'open "Safari"',
+        "scroll 320 200 0 360",
+        "press control+tab",
+        "press cmd+=",
+        "press cmd+t",
+        'type "hi"',
+        'open "Safari"',
     ]
     for line in lines:
         assert isinstance(parse_line(line, width=640, height=400), Command)
@@ -212,7 +217,11 @@ async def client(mode="dry-run", **cfg):
         path = tmp + "/ws"
         async with unix_serve(hub.websocket, path), unix_connect(path, uri="ws://localhost/v1/session") as ws:
             await send(
-                ws, "session.create", mode=mode, modes=["dry-run", "background", "drive"], drive_consent=True,
+                ws,
+                "session.create",
+                mode=mode,
+                modes=["dry-run", "background", "drive"],
+                drive_consent=True,
                 displays=[dict(id=7, width_pt=64, height_pt=48, scale=2, origin=[100, 50])],
             )
             await until(ws, "computer.label.updated", label="Listening")
@@ -240,7 +249,7 @@ def test_done_check_scroll_down_text_to_posted_event_under_50_ms_no_network(monk
 
     async def run():
         async with client("dry-run") as (ws, s):
-            for i in range(7):
+            for _i in range(7):
                 t0 = time.perf_counter()
                 await send(ws, "input.text.append", text="scroll down")
                 c = (await until(ws, "computer.commands"))["cmds"][0]
@@ -254,9 +263,11 @@ def test_done_check_scroll_down_text_to_posted_event_under_50_ms_no_network(monk
                 await asyncio.wait_for(s.job, 1)
 
     asyncio.run(run())
-    print(f"\ninstant scroll: text->posted median {statistics.median(to_command):.1f} ms "
-          f"(max {max(to_command):.1f}), text->acknowledged median {statistics.median(to_ack):.1f} ms "
-          f"(max {max(to_ack):.1f}), network calls {len(net.calls)}")
+    print(
+        f"\ninstant scroll: text->posted median {statistics.median(to_command):.1f} ms "
+        f"(max {max(to_command):.1f}), text->acknowledged median {statistics.median(to_ack):.1f} ms "
+        f"(max {max(to_ack):.1f}), network calls {len(net.calls)}"
+    )
     assert net.calls == []
     assert statistics.median(to_command) < 50
     assert statistics.median(to_ack) < 50

@@ -71,9 +71,7 @@ async def ack(ws, c, ok=True):
     await send(
         ws,
         "computer.command.results",
-        results=[
-            dict(cmd_id=c["cmd_id"], at=1, ok=ok, error="" if ok else "stale_target")
-        ],
+        results=[dict(cmd_id=c["cmd_id"], at=1, ok=ok, error="" if ok else "stale_target")],
     )
 
 
@@ -87,9 +85,7 @@ def test_streaming_and_audio(monkeypatch):
             await ready.wait()
             yield 'done "ok"'
 
-    monkeypatch.setattr(
-        "freefall.server.session.get_provider", lambda *_: Planner()
-    )
+    monkeypatch.setattr("freefall.server.session.get_provider", lambda *_: Planner())
 
     async def run():
         async with client() as (ws, s):
@@ -249,7 +245,7 @@ def test_wire_gate_still_asks_in_live_modes_with_risk_check_off(mode):
             return False
 
         gate.confirm = confirm
-        verdict = asyncio.run(gate.check(parse_line('click 10 10')))
+        verdict = asyncio.run(gate.check(parse_line("click 10 10")))
         assert decider.calls and asked == ["click 10 10"]
         assert verdict.action == "deny" and "not confirmed" in verdict.reason
     finally:
@@ -316,6 +312,7 @@ def test_http_auth(monkeypatch):
         build(http=True).streamable_http_app()
     token = secrets.token_hex(32)
     monkeypatch.setenv("FREEFALL_MCP_TOKEN", token)
+
     async def run():
         app = build(http=True).streamable_http_app()
         async with (
@@ -325,8 +322,11 @@ def test_http_auth(monkeypatch):
             auth = ("Authorization", "Bearer " + token)
             for headers in ([], [("Authorization", "Bearer wrong")], [auth, auth]):
                 assert (await c.post("/mcp", headers=headers)).status_code == 401
-            response = await c.post("/mcp", headers=[auth, ("Accept", "application/json, text/event-stream")],
-                                    json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+            response = await c.post(
+                "/mcp",
+                headers=[auth, ("Accept", "application/json, text/event-stream")],
+                json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+            )
             assert response.status_code == 200 and "freefall_observe" in response.text
 
     asyncio.run(run())
@@ -339,33 +339,18 @@ def test_sdk_tools():
             create_connected_server_and_client_session(build(s)) as c,
         ):
             tools = (await c.list_tools()).tools
-            assert len(tools) == 9 and all(
-                t.description and t.inputSchema for t in tools
-            )
-            assert (await c.call_tool("freefall_observe", {})).content[
-                1
-            ].mimeType == "image/jpeg"
+            assert len(tools) == 9 and all(t.description and t.inputSchema for t in tools)
+            assert (await c.call_tool("freefall_observe", {})).content[1].mimeType == "image/jpeg"
             assert (await c.call_tool("freefall_set_mode", {"mode": "drive"})).isError
             q = dict(name="ok", kind="predicate", instructions="Ready?")
-            assert (
-                "probability"
-                in (await c.call_tool("freefall_decide", {"questions": [q]})).content[0].text
-            )
-            assert (
-                "denied"
-                in (await c.call_tool("freefall_act", {"lines": ['type "sudo test"']}))
-                .content[0]
-                .text
-            )
+            assert "probability" in (await c.call_tool("freefall_decide", {"questions": [q]})).content[0].text
+            assert "denied" in (await c.call_tool("freefall_act", {"lines": ['type "sudo test"']})).content[0].text
             assert (await c.call_tool("freefall_act", {"lines": ["click 500 500"]})).isError
             result = await c.call_tool("freefall_run_task", {"text": "hello"})
             key = json.loads(result.content[0].text)["task_id"]
             await until(ws, "computer.commands")
             assert not (await c.call_tool("freefall_stop", {})).isError
-            assert (
-                "stopped"
-                in (await c.call_tool("freefall_task_status", {"id": key})).content[0].text
-            )
+            assert "stopped" in (await c.call_tool("freefall_task_status", {"id": key})).content[0].text
             assert "hello" in (await c.call_tool("freefall_tasks", {})).content[0].text
 
     asyncio.run(run())
@@ -397,7 +382,11 @@ def test_local_observe_uses_capture_settings(monkeypatch):
 
     async def run():
         cfg = Config(
-            fps=1.0, max_edge=64, jpeg_quality=50, change_threshold=4.0, heartbeat_s=5.0,
+            fps=1.0,
+            max_edge=64,
+            jpeg_quality=50,
+            change_threshold=4.0,
+            heartbeat_s=5.0,
         )
         session = Session(cfg)
         async with create_connected_server_and_client_session(build(session)) as client:
@@ -420,9 +409,7 @@ def test_fallback_starts_capture_and_simulates(monkeypatch, tmp_path):
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("freefall.mcp.socket_path", lambda _: "unused")
-    monkeypatch.setattr(
-        "freefall.mcp.load_config", lambda: Config(provider="fake", decider="fake")
-    )
+    monkeypatch.setattr("freefall.mcp.load_config", lambda: Config(provider="fake", decider="fake"))
     display = DisplayGeometry(1, 0, 0, 128, 96, 1)
     monkeypatch.setattr("freefall.capture.displays.pick_display", lambda _: display)
     monkeypatch.setattr("freefall.capture.backends.make_backend", lambda *_: None)
@@ -479,7 +466,7 @@ def test_malformed_media_does_not_end_session():
         async with client() as (ws, s):
             for bad in (
                 b"bad",
-                HEADER.pack(1, float("nan"), 18) + frame(18)[HEADER.size:],
+                HEADER.pack(1, float("nan"), 18) + frame(18)[HEADER.size :],
                 '{"type":"client.state","data":{"held":null}}',
                 '{"type":"client.state","data":[]}',
                 "[" * 2000 + "]" * 2000,
@@ -499,9 +486,7 @@ def test_malformed_media_does_not_end_session():
 def test_inspect_overlay_and_say():
     async def run():
         async with client() as (ws, s):
-            result = asyncio.create_task(
-                s.call("act", lines=["inspect 1 2 30 40", 'say "look"'])
-            )
+            result = asyncio.create_task(s.call("act", lines=["inspect 1 2 30 40", 'say "look"']))
             ink = await until(ws, "ink.draw", shape="rect")
             assert ink["params"]["w"] == 30
             await ack(ws, (await until(ws, "computer.commands"))["cmds"][0])

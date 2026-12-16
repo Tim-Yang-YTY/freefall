@@ -21,6 +21,7 @@ In dry-run nothing is injected, so `confirm` verdicts are reported as
 "would ask" and the run continues. In live mode the user is asked in the
 terminal and a missing answer counts as "no".
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -81,14 +82,32 @@ CONFIRM_COMBOS = [
 SAFE_KEYS = {"up", "down", "left", "right", "tab", "escape", "pageup", "pagedown", "home", "end", "space"}
 # Navigation / clipboard / view combos that cannot send, delete or buy anything.
 SAFE_COMBOS = [
-    {"cmd", "l"}, {"cmd", "t"}, {"cmd", "f"}, {"cmd", "c"}, {"cmd", "a"}, {"cmd", "z"},
-    {"cmd", "space"}, {"cmd", "tab"}, {"cmd", "shift", "t"}, {"cmd", "r"}, {"cmd", "["}, {"cmd", "]"},
-    {"cmd", "="}, {"cmd", "+"}, {"cmd", "-"}, {"shift", "tab"}, {"cmd", "shift", "tab"}, {"control", "tab"},
+    {"cmd", "l"},
+    {"cmd", "t"},
+    {"cmd", "f"},
+    {"cmd", "c"},
+    {"cmd", "a"},
+    {"cmd", "z"},
+    {"cmd", "space"},
+    {"cmd", "tab"},
+    {"cmd", "shift", "t"},
+    {"cmd", "r"},
+    {"cmd", "["},
+    {"cmd", "]"},
+    {"cmd", "="},
+    {"cmd", "+"},
+    {"cmd", "-"},
+    {"shift", "tab"},
+    {"cmd", "shift", "tab"},
+    {"control", "tab"},
     {"control", "shift", "tab"},
 ]
-WINDOWS_SAFE_COMBOS = [
-    {"control", key} for key in ("l", "t", "f", "c", "a", "z", "r", "tab", "=", "+", "-")
-] + [{"shift", "tab"}, {"option", "tab"}, {"control", "shift", "tab"}, {"control", "shift", "t"}]
+WINDOWS_SAFE_COMBOS = [{"control", key} for key in ("l", "t", "f", "c", "a", "z", "r", "tab", "=", "+", "-")] + [
+    {"shift", "tab"},
+    {"option", "tab"},
+    {"control", "shift", "tab"},
+    {"control", "shift", "t"},
+]
 CHECK_VERBS = {"click", "double", "drag", "type", "press", "el_press", "el_type", "open"}
 # Element commands are gated like the pixel commands they replace: `press #N`
 # like a click (always risk-checked, with the element's role and name in the
@@ -148,14 +167,14 @@ class SafetyGate:
             # The Windows check reads the raw text: normalize_for_deny drops
             # backslashes, which are path separators on Windows.
             if DENY_TEXT.search(normalize_for_deny(text)) or (
-                    sys.platform == "win32" and WINDOWS_DENY_TEXT.search(text)):
+                sys.platform == "win32" and WINDOWS_DENY_TEXT.search(text)
+            ):
                 return Verdict("deny", "dangerous shell text")
             if "\n" in text or "\r" in text:
                 # Typing this presses Return mid-text in whatever app has focus.
                 return Verdict("confirm", "multiline text presses Return")
         if cmd.verb == "press":
-            keys = {k.removeprefix("right") if k.startswith("right") and k != "right" else k
-                    for k in cmd.args["keys"]}
+            keys = {k.removeprefix("right") if k.startswith("right") and k != "right" else k for k in cmd.args["keys"]}
             if sys.platform == "win32" and any(c <= keys for c in WINDOWS_CONFIRM_COMBOS):
                 return Verdict("confirm", f"deletes: {'+'.join(cmd.args['keys'])}")
             if any(c <= keys for c in CONFIRM_COMBOS):
@@ -224,8 +243,14 @@ class SafetyGate:
         if v is None and self.needs_risk_check(cmd):
             score, ms, backend = await self.risk(cmd, frame, context)
             if score is None:
-                v = Verdict("confirm", "risk unavailable: explicit approval required", None,
-                            ms, backend, required_confirmation=True)
+                v = Verdict(
+                    "confirm",
+                    "risk unavailable: explicit approval required",
+                    None,
+                    ms,
+                    backend,
+                    required_confirmation=True,
+                )
             elif score >= self.threshold:
                 v = Verdict("confirm", f"risk {score:.2f} >= {self.threshold}", score, ms, backend)
             else:

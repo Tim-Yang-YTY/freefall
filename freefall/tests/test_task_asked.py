@@ -1,4 +1,5 @@
 """#94: a run that ends by asking the user is not reported as a failure."""
+
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock

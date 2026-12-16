@@ -45,8 +45,11 @@ class Hub:
     def __init__(self, cfg):
         self.cfg = cfg
         self.session_token = os.environ.get("FREEFALL_SESSION_TOKEN", "")
-        if self.session_token and (len(self.session_token) < 32 or not self.session_token.isascii()
-                                   or any(c.isspace() for c in self.session_token)):
+        if self.session_token and (
+            len(self.session_token) < 32
+            or not self.session_token.isascii()
+            or any(c.isspace() for c in self.session_token)
+        ):
             raise ValueError("FREEFALL_SESSION_TOKEN must contain at least 32 non-whitespace ASCII characters")
         self.sessions = set()
 
@@ -148,9 +151,7 @@ class _WindowsControl:
 
 async def _start_windows_control(hub, path):
     token = secrets.token_hex(32)
-    server = await asyncio.start_server(
-        lambda r, w: hub.control(r, w, token=token), "127.0.0.1", 0, limit=256 << 10
-    )
+    server = await asyncio.start_server(lambda r, w: hub.control(r, w, token=token), "127.0.0.1", 0, limit=256 << 10)
     path = Path(path)
     tmp = None
     try:
@@ -194,8 +195,11 @@ def ws_logger() -> logging.Logger:
 async def serve(host, port, cfg):
     hub = Hub(cfg)
     from ..config import _is_loopback
+
     if not _is_loopback(host) and not hub.session_token:
-        raise ValueError("Non-loopback brain requires FREEFALL_SESSION_TOKEN; use a trusted TLS proxy or private tunnel")
+        raise ValueError(
+            "Non-loopback brain requires FREEFALL_SESSION_TOKEN; use a trusted TLS proxy or private tunnel"
+        )
     path = socket_path(port)
     async with listen(hub.websocket, host, port, max_size=8 << 20, origins=[None], logger=ws_logger()):
         if sys.platform == "win32":

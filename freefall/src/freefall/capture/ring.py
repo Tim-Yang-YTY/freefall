@@ -1,4 +1,5 @@
 """Thread-safe ring buffer of timestamped frames with async waiting."""
+
 from __future__ import annotations
 
 import asyncio

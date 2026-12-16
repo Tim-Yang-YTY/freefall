@@ -1,10 +1,11 @@
 """Pluggable speech-to-text. Specs:
 
-  openai:<model>      OpenAI /v1/audio/transcriptions (e.g. gpt-4o-mini-transcribe)
-  groq:<model>        any OpenAI-compatible transcription endpoint via base_urls
-  gemini:<model>      Google Gemini generateContent with inline WAV audio
-  fake:<text>         returns fixed text (tests)
+openai:<model>      OpenAI /v1/audio/transcriptions (e.g. gpt-4o-mini-transcribe)
+groq:<model>        any OpenAI-compatible transcription endpoint via base_urls
+gemini:<model>      Google Gemini generateContent with inline WAV audio
+fake:<text>         returns fixed text (tests)
 """
+
 from __future__ import annotations
 
 import base64
@@ -61,10 +62,7 @@ class OpenAITranscription:
 
 
 class GeminiTranscription:
-    _PROMPT = (
-        "Transcribe this audio verbatim. Return only the spoken words, "
-        "or an empty string if there is no speech."
-    )
+    _PROMPT = "Transcribe this audio verbatim. Return only the spoken words, or an empty string if there is no speech."
 
     def __init__(self, model: str, api_key: str | None, base_url: str):
         self.model = (model or "gemini-3.5-flash-lite").removeprefix("models/")

@@ -104,8 +104,10 @@ class WireGate(SafetyGate):
 class DryRunOnly(ValueError):
     """A scripted (fake:) planner asked to act outside dry-run."""
 
-    MESSAGE = ("The Demo model is scripted and runs in dry-run only. "
-               "Switch to Dry-run, or pick a real model for Background or Drive.")
+    MESSAGE = (
+        "The Demo model is scripted and runs in dry-run only. "
+        "Switch to Dry-run, or pick a real model for Background or Drive."
+    )
 
     def __init__(self, message: str = MESSAGE):
         super().__init__(message)
@@ -146,9 +148,7 @@ class WireSink(Executor):
         if stale(cmd, frame, s.ring.newest(), s.clock.now()):
             return ExecResult(cmd, error="stale_target")
         if cmd.verb == "inspect":
-            await s.emit(
-                "ink.draw", shape="rect", params=cmd.args, color="#4285ff", ttl_ms=1200
-            )
+            await s.emit("ink.draw", shape="rect", params=cmd.args, color="#4285ff", ttl_ms=1200)
         item = dict(
             cmd_id=s.cmd_id,
             line=cmd.raw,
@@ -166,9 +166,7 @@ class WireSink(Executor):
         await s.label("Working")
         reply = await s.request(s.cmd_id, "computer.commands", 30, cmds=[item])
         if not reply or reply.get("ok") is not True:
-            return ExecResult(
-                cmd, error=(reply or {}).get("error") or "no acknowledgement"
-            )
+            return ExecResult(cmd, error=(reply or {}).get("error") or "no acknowledgement")
         if cmd.verb in MUTATING:
             s.acted.append((s.clock.now(), cmd.verb, cmd.raw))
         if cmd.verb == "scroll":  # "again" / "a little more" repeat it (instant.py)
@@ -251,21 +249,13 @@ class SessionBrain(Brain):
         if not frame or not lines:
             raise ValueError("need a frame and at least one command")
         table = self.elements.for_frame(frame.width, frame.height) if self.elements else None
-        commands = [
-            parse_line(line, width=frame.width, height=frame.height, elements=table)
-            for line in lines
-        ]
-        if any(
-            not isinstance(c, Command) or "\n" in line or "\r" in line
-            for c, line in zip(commands, lines)
-        ):
+        commands = [parse_line(line, width=frame.width, height=frame.height, elements=table) for line in lines]
+        if any(not isinstance(c, Command) or "\n" in line or "\r" in line for c, line in zip(commands, lines)):
             raise ValueError("invalid command batch")
         self.task = "Direct commands"
         for i, cmd in enumerate(commands, 1):
             t = self.clock.now()
-            await self._dispatch(
-                cmd, ActionTiming(1, i, cmd.raw, frame.t, t, t, t, t), frame
-            )
+            await self._dispatch(cmd, ActionTiming(1, i, cmd.raw, frame.t, t, t, t, t), frame)
             if self.interrupted.is_set() or self.timings[-1].extra["verdict"] == "deny":
                 break
         return self.confirmed

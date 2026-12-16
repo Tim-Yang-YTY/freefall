@@ -5,6 +5,7 @@ live FixtureApp benchmark, for the search field (center 361 220 in the
 872x576 app crop, 1036 653 in the 1280x831 full-display frame) and the
 Search button (749 220 in the crop).
 """
+
 import asyncio
 
 import pytest
@@ -151,17 +152,26 @@ def run_brain(w, h, scripts):
     decider = FakeDecider({"risk": 0, "step_done": 0.9})
     ks = KillSwitch()
     brain = Brain(
-        provider=provider, decider=decider, ring=ring, executor=Executor(DryRunBackend(), clock, ks),
-        gate=SafetyGate(decider), clock=clock, killswitch=ks, config=BrainConfig(max_turns=2),
+        provider=provider,
+        decider=decider,
+        ring=ring,
+        executor=Executor(DryRunBackend(), clock, ks),
+        gate=SafetyGate(decider),
+        clock=clock,
+        killswitch=ks,
+        config=BrainConfig(max_turns=2),
         printer=lambda m: None,
     )
     return brain, provider, asyncio.run(brain.run("search for Jev"))
 
 
-@pytest.mark.parametrize("w,h,line,expected", [
-    (872, 576, "click 414 384 left", "click 361 221 left"),  # app crop
-    (1280, 831, "click 809 786 left", "click 1035 653 left"),  # full display
-])
+@pytest.mark.parametrize(
+    "w,h,line,expected",
+    [
+        (872, 576, "click 414 384 left", "click 361 221 left"),  # app crop
+        (1280, 831, "click 809 786 left", "click 1035 653 left"),  # full display
+    ],
+)
 def test_brain_executes_grid_lines_in_frame_pixels(w, h, line, expected):
     brain, provider, result = run_brain(w, h, [f"{line}\n", 'done "ok"\n'])
     assert result.timings[0].command == expected

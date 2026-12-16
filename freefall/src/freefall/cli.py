@@ -1,4 +1,5 @@
 """freefall run | doctor | replay | bench"""
+
 from __future__ import annotations
 
 import argparse
@@ -51,17 +52,33 @@ def _config_from_args(args) -> Config:
 def _key_vendor(spec: str) -> str | None:
     """The vendor whose key a spec needs (None = no key needed)."""
     vendor, rest = split_spec(spec)
-    if vendor in {"local", "heuristic", "none", "fake", "ollama", "lmstudio", "vllm", "openai-compatible",
-                  "chatgpt", "codex"}:
+    if vendor in {
+        "local",
+        "heuristic",
+        "none",
+        "fake",
+        "ollama",
+        "lmstudio",
+        "vllm",
+        "openai-compatible",
+        "chatgpt",
+        "codex",
+    }:
         return None
     if vendor == "structured":
         return _key_vendor(rest)
     if vendor in {"jev", "typesafe"} and rest.startswith("openrouter:"):
         return "openrouter"
     return {
-        "openai-decisions": "openai", "decisions": "openai", "jev": "typesafe",
-        "claude": "anthropic", "google": "gemini", "gemini-live": "gemini", "gemini-computer-use": "gemini",
-        "openai-realtime": "openai", "realtime": "openai",
+        "openai-decisions": "openai",
+        "decisions": "openai",
+        "jev": "typesafe",
+        "claude": "anthropic",
+        "google": "gemini",
+        "gemini-live": "gemini",
+        "gemini-computer-use": "gemini",
+        "openai-realtime": "openai",
+        "realtime": "openai",
     }.get(vendor, vendor)
 
 
@@ -103,7 +120,13 @@ def _perm_checks_macos() -> list[tuple[str, str, str]]:
         import Quartz as Q
 
         rows.append(("Screen Recording", "ok" if Q.CGPreflightScreenCaptureAccess() else "MISSING", "capture"))
-        rows.append(("Input Monitoring", "ok" if Q.CGPreflightListenEventAccess() else "MISSING", "user-input interrupt, Esc x2"))
+        rows.append(
+            (
+                "Input Monitoring",
+                "ok" if Q.CGPreflightListenEventAccess() else "MISSING",
+                "user-input interrupt, Esc x2",
+            )
+        )
         rows.append(("Post events", "ok" if Q.CGPreflightPostEventAccess() else "MISSING", "--live injection"))
     except Exception as exc:
         rows.append(("Quartz", f"ERROR {exc}", ""))
@@ -200,15 +223,25 @@ async def _local_servers(cfg: Config, transport=None) -> list[tuple[str, str]]:
     return out
 
 
-KEY_ENV_FOR = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY",
-               "openrouter": "OPENROUTER_API_KEY"}
+KEY_ENV_FOR = {
+    "openai": "OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "gemini": "GEMINI_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+}
 
 # Freefall.app: provider names in Settings -> brain vendor. Keys live in the
 # login Keychain (service ai.freefall.app, account = env var name) and reach
 # only the brain the app starts, as that process's environment.
 APP_ID = "ai.freefall.app"
-APP_PROVIDERS = {"openrouter": "openrouter", "openai": "openai", "anthropic": "anthropic", "gemini": "gemini",
-                 "local": "ollama", "demo": "fake"}
+APP_PROVIDERS = {
+    "openrouter": "openrouter",
+    "openai": "openai",
+    "anthropic": "anthropic",
+    "gemini": "gemini",
+    "local": "ollama",
+    "demo": "fake",
+}
 # Set by Freefall.app on the brain it starts: the key env var names it supplied
 # from the Keychain (names only, never values). Present = the app started us.
 APP_KEYS_ENV = "FREEFALL_APP_KEYS"
@@ -253,74 +286,106 @@ def selected_key_report(cfg: Config, app_provider: str | None, app_key_saved: bo
     else:
         env = " or ".join(cfg.key_envs.get(key_vendor, [])) or f"a {key_vendor} key"
         src = cfg.api_key_source(key_vendor)
-        lines.append(f"Selected model: {cfg.provider}. Its key {env} is "
-                     + (f"available here (from ${src})." if src else "NOT set in this terminal."))
+        lines.append(
+            f"Selected model: {cfg.provider}. Its key {env} is "
+            + (f"available here (from ${src})." if src else "NOT set in this terminal.")
+        )
     if app_provider:
         account = KEY_ENV_FOR.get(APP_PROVIDERS.get(app_provider.lower(), ""))
         if account is None:
             lines.append(f"Freefall.app uses {app_provider}, which needs no key.")
         elif app_key_saved:
-            lines.append(f"Freefall.app uses {app_provider}. Its key {account} is saved in the Keychain and goes "
-                         "only to the brain the app starts. A brain you start here reads this terminal instead.")
+            lines.append(
+                f"Freefall.app uses {app_provider}. Its key {account} is saved in the Keychain and goes "
+                "only to the brain the app starts. A brain you start here reads this terminal instead."
+            )
         elif app_key_saved is False:
-            lines.append(f"Freefall.app uses {app_provider}, but no {account} is saved in the app yet. "
-                         "Paste it in Freefall > Settings > Models.")
+            lines.append(
+                f"Freefall.app uses {app_provider}, but no {account} is saved in the app yet. "
+                "Paste it in Freefall > Settings > Models."
+            )
         else:
             lines.append(f"Freefall.app uses {app_provider}; could not check the Keychain for {account}.")
     return lines
+
+
 PERM_PANES = {
-    "Screen Recording": ("Privacy_ScreenCapture", "Screen & System Audio Recording",
-                         "Freefall cannot see the screen, so the model gets no frames."),
-    "Accessibility": ("Privacy_Accessibility", "Accessibility",
-                      "Freefall cannot press buttons or type in live mode."),
-    "Input Monitoring": ("Privacy_ListenEvent", "Input Monitoring",
-                         "Esc twice (the stop key) and stop-on-touch do not work."),
-    "Post events": ("Privacy_Accessibility", "Accessibility",
-                    "live mode cannot post clicks or keys."),
+    "Screen Recording": (
+        "Privacy_ScreenCapture",
+        "Screen & System Audio Recording",
+        "Freefall cannot see the screen, so the model gets no frames.",
+    ),
+    "Accessibility": ("Privacy_Accessibility", "Accessibility", "Freefall cannot press buttons or type in live mode."),
+    "Input Monitoring": (
+        "Privacy_ListenEvent",
+        "Input Monitoring",
+        "Esc twice (the stop key) and stop-on-touch do not work.",
+    ),
+    "Post events": ("Privacy_Accessibility", "Accessibility", "live mode cannot post clicks or keys."),
 }
 
 
 def _host_app() -> str:
     """Plain name of the app that owns this terminal's permissions."""
     term = os.environ.get("TERM_PROGRAM", "")
-    return {"Apple_Terminal": "Terminal", "iTerm.app": "iTerm", "vscode": "Visual Studio Code (or Cursor)",
-            "WezTerm": "WezTerm", "ghostty": "Ghostty", "WarpTerminal": "Warp"}.get(term, term or "your terminal app")
+    return {
+        "Apple_Terminal": "Terminal",
+        "iTerm.app": "iTerm",
+        "vscode": "Visual Studio Code (or Cursor)",
+        "WezTerm": "WezTerm",
+        "ghostty": "Ghostty",
+        "WarpTerminal": "Warp",
+    }.get(term, term or "your terminal app")
 
 
-def doctor_fixes(perms: list[tuple[str, str, str]], key_vendors: set[str], local_up: set[str], cfg: Config,
-                 host_app: str = "your terminal app") -> list[str]:
+def doctor_fixes(
+    perms: list[tuple[str, str, str]],
+    key_vendors: set[str],
+    local_up: set[str],
+    cfg: Config,
+    host_app: str = "your terminal app",
+) -> list[str]:
     """Plain-word fixes for what `doctor` found. Empty list = nothing to fix."""
     fixes: list[str] = []
     for name, status, _why in perms:
         if name == "Microphone":
             if status == "DENIED":
-                fixes.append(f"Microphone is blocked for {host_app}. Only needed for --voice. Turn it on in "
-                             "System Settings > Privacy & Security > Microphone, then restart the app.")
+                fixes.append(
+                    f"Microphone is blocked for {host_app}. Only needed for --voice. Turn it on in "
+                    "System Settings > Privacy & Security > Microphone, then restart the app."
+                )
             continue
         if status == "ok" or name not in PERM_PANES:
             continue
         pane, label, effect = PERM_PANES[name]
-        fixes.append(f"{name} is off, so {effect} Open System Settings > Privacy & Security > {label}, turn on "
-                     f"{host_app}, then quit and reopen it. Shortcut: "
-                     f"open 'x-apple.systempreferences:com.apple.preference.security?{pane}'")
+        fixes.append(
+            f"{name} is off, so {effect} Open System Settings > Privacy & Security > {label}, turn on "
+            f"{host_app}, then quit and reopen it. Shortcut: "
+            f"open 'x-apple.systempreferences:com.apple.preference.security?{pane}'"
+        )
     vendor, _ = split_spec(cfg.provider)
     usable = bool(key_vendors) or bool(local_up)
     if not usable and sys.platform == "win32":
-        fixes.append("No model is reachable. Set $env:OPENROUTER_API_KEY in PowerShell or start Ollama. "
-                     "For an offline demo run freefall run --provider fake:demo --text hi")
+        fixes.append(
+            "No model is reachable. Set $env:OPENROUTER_API_KEY in PowerShell or start Ollama. "
+            "For an offline demo run freefall run --provider fake:demo --text hi"
+        )
     elif not usable:
-        fixes.append("No model is reachable: no API key in the environment and no local server running. Pick one: "
-                     "export OPENROUTER_API_KEY=... (one key, many models), start Ollama (ollama serve), or "
-                     "use your ChatGPT plan: install the Codex CLI, run codex login, then --provider chatgpt:. "
-                     "Using the app instead? Paste the key in Freefall.app > Settings > Models; the app hands it "
-                     "only to the brain it starts, not to this terminal. To try it with no model at all: "
-                     "freefall run --provider fake:demo --text hi")
+        fixes.append(
+            "No model is reachable: no API key in the environment and no local server running. Pick one: "
+            "export OPENROUTER_API_KEY=... (one key, many models), start Ollama (ollama serve), or "
+            "use your ChatGPT plan: install the Codex CLI, run codex login, then --provider chatgpt:. "
+            "Using the app instead? Paste the key in Freefall.app > Settings > Models; the app hands it "
+            "only to the brain it starts, not to this terminal. To try it with no model at all: "
+            "freefall run --provider fake:demo --text hi"
+        )
     elif not _vendor_has_key(cfg, cfg.provider):
         env = KEY_ENV_FOR.get(vendor, f"the {vendor} key")
         alt = next((DEFAULT_PING_MODELS[v] for v in DEFAULT_PING_MODELS if v in key_vendors), None)
         hint = f", or use a model you have a key for: --provider {alt}" if alt else ""
-        fixes.append(f"The configured model {cfg.provider} needs {env}, which is not set. "
-                     f"Set {env} in your environment{hint}.")
+        fixes.append(
+            f"The configured model {cfg.provider} needs {env}, which is not set. Set {env} in your environment{hint}."
+        )
     return fixes
 
 
@@ -328,8 +393,10 @@ def doctor_notes(cfg: Config) -> list[str]:
     """Things that work but could be better. Not problems."""
     notes = []
     if not _vendor_has_key(cfg, cfg.decider):
-        notes.append(f"The safety checker {cfg.decider} has no key, so Freefall uses the offline 'local' checker. "
-                     "That works; set OPENAI_API_KEY for a smarter one.")
+        notes.append(
+            f"The safety checker {cfg.decider} has no key, so Freefall uses the offline 'local' checker. "
+            "That works; set OPENAI_API_KEY for a smarter one."
+        )
     return notes
 
 
@@ -351,7 +418,8 @@ def pointer_check(cfg: Config, probe=None) -> tuple[str, str | None]:
         return f"NOT REACHABLE: {exc}", (
             f"The pointer lane is on but no dexter-server answers at {url}. Start one (on a Mac: "
             "dexter-server serve --host 127.0.0.1 --port 8770 --device mlx), fix FREEFALL_DEXTER_URL, "
-            "or unset FREEFALL_POINTER.")
+            "or unset FREEFALL_POINTER."
+        )
     line = f"{url} ok, {status}"
     if cleartext_remote(url):
         line += " (WARNING: ws:// to another host sends app frames unencrypted; use wss:// or an SSH tunnel)"
@@ -369,11 +437,17 @@ def chatgpt_plan_check(cfg: Config, find=None, status=None) -> tuple[str, str | 
     if not codex:
         if issue := chatgpt.ownership_issue():
             return "Codex CLI not found (ownership checks unavailable)", issue if selected else None
-        return ("Codex CLI not found (optional: lets Freefall use your ChatGPT plan, provider chatgpt:)",
-                chatgpt.INSTALL_HINT if selected else None)
+        return (
+            "Codex CLI not found (optional: lets Freefall use your ChatGPT plan, provider chatgpt:)",
+            chatgpt.INSTALL_HINT if selected else None,
+        )
     state = (status or chatgpt.login_status)(codex)
-    words = {"chatgpt": "signed in with ChatGPT", "api-key": "signed in with an API key (not a ChatGPT plan)",
-             "signed-out": "not signed in", "unknown": "sign-in state unknown"}[state]
+    words = {
+        "chatgpt": "signed in with ChatGPT",
+        "api-key": "signed in with an API key (not a ChatGPT plan)",
+        "signed-out": "not signed in",
+        "unknown": "sign-in state unknown",
+    }[state]
     line = f"Codex CLI at {codex}, {words}" + ("; selected" if selected else "; use it with --provider chatgpt:")
     fix = None
     if selected and state in ("signed-out", "unknown"):
@@ -403,7 +477,9 @@ def cmd_doctor(args) -> int:
         unit = "px" if sys.platform == "win32" else "pt"
         for d in list_displays():
             main = " main" if d.is_main else ""
-            print(f"  id {d.display_id}{main}: origin ({d.x:.0f},{d.y:.0f}) {d.width_pt:.0f}x{d.height_pt:.0f} {unit} @{d.scale:g}x")
+            print(
+                f"  id {d.display_id}{main}: origin ({d.x:.0f},{d.y:.0f}) {d.width_pt:.0f}x{d.height_pt:.0f} {unit} @{d.scale:g}x"
+            )
         cx, cy = cursor_position()
         print(f"  cursor at ({cx:.0f},{cy:.0f})")
     except Exception as exc:
@@ -422,7 +498,11 @@ def cmd_doctor(args) -> int:
     for line in selected_key_report(cfg, *selection):
         print(line)
     brain_up = _port_open("127.0.0.1", 8765)
-    how = "start with freefall serve" if sys.platform == "win32" else "Freefall.app starts one by itself; by hand: freefall serve"
+    how = (
+        "start with freefall serve"
+        if sys.platform == "win32"
+        else "Freefall.app starts one by itself; by hand: freefall serve"
+    )
     print("Brain on 127.0.0.1:8765: " + ("running" if brain_up else f"not running ({how})"))
     if args.ping:
         print("\nPing (tiny text request, a fraction of a cent each):")
@@ -445,7 +525,7 @@ def cmd_doctor(args) -> int:
     for note in doctor_notes(cfg):
         print(f"\nNote: {note}")
     if not fixes:
-        print("\nAll good. Try a safe dry run: freefall run --text \"open the Downloads folder\"")
+        print('\nAll good. Try a safe dry run: freefall run --text "open the Downloads folder"')
     else:
         print(f"\nTo fix ({len(fixes)}):")
         for i, fix in enumerate(fixes, 1):
@@ -475,7 +555,9 @@ async def _run_async(args, cfg: Config) -> int:
     clock = SessionClock()
     out = Printer(clock)
     tele = Telemetry(cfg.runs_dir, clock)
-    out(f"freefall {__version__} | mode={'LIVE' if live else 'dry-run (nothing is injected)'} | session {tele.session_id}")
+    out(
+        f"freefall {__version__} | mode={'LIVE' if live else 'dry-run (nothing is injected)'} | session {tele.session_id}"
+    )
 
     provider = get_provider(cfg.provider, cfg)
     decider_spec = cfg.decider
@@ -484,8 +566,14 @@ async def _run_async(args, cfg: Config) -> int:
         decider_spec = "local"
     decider = get_decider(decider_spec, cfg)
     out(f"provider={provider.name} decider={getattr(decider, 'name', decider_spec)}")
-    tele.event("session", version=__version__, live=live, provider=provider.name, decider=decider_spec,
-               config={k: v for k, v in cfg.public_dict().items() if k not in {"key_envs", "base_urls"}})
+    tele.event(
+        "session",
+        version=__version__,
+        live=live,
+        provider=provider.name,
+        decider=decider_spec,
+        config={k: v for k, v in cfg.public_dict().items() if k not in {"key_envs", "base_urls"}},
+    )
 
     try:
         display = pick_display(cfg.display)
@@ -496,31 +584,60 @@ async def _run_async(args, cfg: Config) -> int:
         return 2
     ring = FrameRing(cfg.ring_size)
     capturer = Capturer(
-        backend, display, clock, ring, fps=cfg.fps, max_edge=cfg.max_edge, jpeg_quality=cfg.jpeg_quality,
+        backend,
+        display,
+        clock,
+        ring,
+        fps=cfg.fps,
+        max_edge=cfg.max_edge,
+        jpeg_quality=cfg.jpeg_quality,
         gate=ChangeGate(cfg.change_threshold, cfg.heartbeat_s),
     )
     unit = "px" if sys.platform == "win32" else "pt"
-    out(f"capture: {backend.name} display {display.display_id} {display.width_pt:.0f}x{display.height_pt:.0f} {unit} "
-        f"@{display.scale:g}x, <= {cfg.max_edge} px, {cfg.fps:g} fps max, change-gated")
+    out(
+        f"capture: {backend.name} display {display.display_id} {display.width_pt:.0f}x{display.height_pt:.0f} {unit} "
+        f"@{display.scale:g}x, <= {cfg.max_edge} px, {cfg.fps:g} fps max, change-gated"
+    )
     capturer.start()
 
     killswitch = KillSwitch()
     exec_backend = make_input_backend(live)
     executor = Executor(exec_backend, clock, killswitch, live=live)
-    gate = SafetyGate(decider, threshold=cfg.risk_threshold, timeout_s=cfg.risk_timeout_s, mode=cfg.risk_check,
-                      confirm=terminal_confirm, live=live,
-                      confirmations=cfg.confirmations and not getattr(args, "no_confirm", False))
+    gate = SafetyGate(
+        decider,
+        threshold=cfg.risk_threshold,
+        timeout_s=cfg.risk_timeout_s,
+        mode=cfg.risk_check,
+        confirm=terminal_confirm,
+        live=live,
+        confirmations=cfg.confirmations and not getattr(args, "no_confirm", False),
+    )
     tasks = TaskStore(Path(cfg.data_dir) / "tasks.sqlite", session=tele.session_id)
     from .act.ax import element_chain
 
     brain = Brain(
-        provider=provider, decider=decider, ring=ring, executor=executor, gate=gate, clock=clock,
-        telemetry=tele, tasks=tasks, killswitch=killswitch, printer=out, cursor=cursor_position,
+        provider=provider,
+        decider=decider,
+        ring=ring,
+        executor=executor,
+        gate=gate,
+        clock=clock,
+        telemetry=tele,
+        tasks=tasks,
+        killswitch=killswitch,
+        printer=out,
+        cursor=cursor_position,
         ax_chain=None if sys.platform == "win32" else element_chain,
-        config=BrainConfig(max_turns=cfg.max_turns, max_seconds=cfg.max_seconds, max_tokens=cfg.max_tokens,
-                           frames_per_turn=cfg.frames_per_turn, app_response_timeout_s=cfg.app_response_timeout_s,
-                           coordinate_space=cfg.coordinate_space,
-                           dry_run=not live, show_events=not args.quiet),
+        config=BrainConfig(
+            max_turns=cfg.max_turns,
+            max_seconds=cfg.max_seconds,
+            max_tokens=cfg.max_tokens,
+            frames_per_turn=cfg.frames_per_turn,
+            app_response_timeout_s=cfg.app_response_timeout_s,
+            coordinate_space=cfg.coordinate_space,
+            dry_run=not live,
+            show_events=not args.quiet,
+        ),
     )
 
     monitor = None
@@ -545,7 +662,10 @@ async def _run_async(args, cfg: Config) -> int:
                 capturer.stop()
                 return 2
         else:
-            out("input tap on: Esc twice within 1 s stops everything" + ("; your input pauses the agent" if live else ""))
+            out(
+                "input tap on: Esc twice within 1 s stops everything"
+                + ("; your input pauses the agent" if live else "")
+            )
 
     task_text = args.text
     voice_task = None
@@ -578,18 +698,27 @@ async def _run_async(args, cfg: Config) -> int:
         await aclose_all()
 
     if result.status == "unverified":
-        out(f"result: unverified after {result.turns} turn(s), {result.commands} command(s); "
-            f"model claimed: {result.summary}")
+        out(
+            f"result: unverified after {result.turns} turn(s), {result.commands} command(s); "
+            f"model claimed: {result.summary}"
+        )
         out(f"  why: {result.error}")
     else:
-        out(f"result: {result.status} after {result.turns} turn(s), {result.commands} command(s)"
-            + (f": {result.summary}" if result.summary else "") + (f" [{result.error}]" if result.error else ""))
-    print("\nPer-action clocks (ms): obs=observation net=transport inf=inference line=writing the line "
-          "disp=dispatch app=app response fb=feedback")
+        out(
+            f"result: {result.status} after {result.turns} turn(s), {result.commands} command(s)"
+            + (f": {result.summary}" if result.summary else "")
+            + (f" [{result.error}]" if result.error else "")
+        )
+    print(
+        "\nPer-action clocks (ms): obs=observation net=transport inf=inference line=writing the line "
+        "disp=dispatch app=app response fb=feedback"
+    )
     print(timing_table(result.timings))
     cs = capturer.stats
-    print(f"\ncapture: {cs['grabs']} grabs, {cs['kept']} kept by change gate, last grab {cs['grab_ms']} ms, "
-          f"encode {cs['encode_ms']} ms" + (f", errors {cs['errors']} ({capturer.last_error})" if cs["errors"] else ""))
+    print(
+        f"\ncapture: {cs['grabs']} grabs, {cs['kept']} kept by change gate, last grab {cs['grab_ms']} ms, "
+        f"encode {cs['encode_ms']} ms" + (f", errors {cs['errors']} ({capturer.last_error})" if cs["errors"] else "")
+    )
     print(f"log: {tele.path}")
     tele.close()
     tasks.close()
@@ -649,8 +778,10 @@ def cmd_run(args) -> int:
     cfg = _config_from_args(args)
     if args.live:
         if split_spec(cfg.provider)[0] == "fake":
-            print(f"refusing --live: {cfg.provider} is a scripted model that does not look at the screen, "
-                  "so it runs in dry-run only. Pick a real model for --live.")
+            print(
+                f"refusing --live: {cfg.provider} is a scripted model that does not look at the screen, "
+                "so it runs in dry-run only. Pick a real model for --live."
+            )
             return 2
         if sys.platform == "win32" and args.no_tap:
             print("Windows live input requires the Esc and user-input hooks. Remove --no-tap.")
@@ -765,8 +896,10 @@ def cmd_bench(args) -> int:
         encs.append((t2 - t1) * 1000)
         sizes.append(len(jpeg))
     med = lambda xs: sorted(xs)[len(xs) // 2]  # noqa: E731
-    print(f"capture {backend.name}: {img.width}x{img.height}, grab median {med(grabs):.1f} ms, "
-          f"jpeg q{cfg.jpeg_quality} median {med(encs):.1f} ms, {med(sizes) // 1024} KB")
+    print(
+        f"capture {backend.name}: {img.width}x{img.height}, grab median {med(grabs):.1f} ms, "
+        f"jpeg q{cfg.jpeg_quality} median {med(encs):.1f} ms, {med(sizes) // 1024} KB"
+    )
     if args.provider:
         for _ in range(args.provider_n):
             print(f"{args.provider}: {asyncio.run(_ping(args.provider, cfg))}")
@@ -775,16 +908,24 @@ def cmd_bench(args) -> int:
 
 # ------------------------------------------------------------------------ main
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="freefall", description="Voice-and-screen computer-use agent for macOS and Windows")
+    p = argparse.ArgumentParser(
+        prog="freefall", description="Voice-and-screen computer-use agent for macOS and Windows"
+    )
     p.add_argument("--version", action="version", version=f"freefall {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def common(sp):
         sp.add_argument("--config", help="TOML config path")
-        sp.add_argument("--key-env", action="append", metavar="VENDOR=ENV",
-                        help="read VENDOR's key from env var ENV (e.g. anthropic=MY_CLAUDE_KEY)")
+        sp.add_argument(
+            "--key-env",
+            action="append",
+            metavar="VENDOR=ENV",
+            help="read VENDOR's key from env var ENV (e.g. anthropic=MY_CLAUDE_KEY)",
+        )
         sp.add_argument("--display", type=int, help="0 = display under cursor (default), N = Nth display")
-        sp.add_argument("--exclude-app", action="append", metavar="BUNDLE_ID", help="hide an app from capture (macOS only)")
+        sp.add_argument(
+            "--exclude-app", action="append", metavar="BUNDLE_ID", help="hide an app from capture (macOS only)"
+        )
         sp.add_argument("--capture-backend", default="auto", choices=["auto", "sck", "mss"])
 
     r = sub.add_parser("run", help="run the agent loop")
@@ -803,8 +944,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--fps", type=float)
     r.add_argument("--runs-dir")
     r.add_argument("--no-tap", action="store_true", help="disable the input monitor (dry-run only on Windows)")
-    r.add_argument("--no-confirm", action="store_true",
-                   help="never ask before sending, deleting, paying or entering credentials")
+    r.add_argument(
+        "--no-confirm", action="store_true", help="never ask before sending, deleting, paying or entering credentials"
+    )
     r.add_argument("--quiet", action="store_true", help="hide mapped OS events")
     r.set_defaults(func=cmd_run)
 
@@ -828,7 +970,9 @@ def build_parser() -> argparse.ArgumentParser:
     lb.add_argument("--runs", type=int, default=10)
     lb.add_argument("--modes", default="live,planner", help="comma list: live, planner")
     lb.add_argument("--live-provider", default="gemini-live:gemini-4-live")
-    lb.add_argument("--planner", default="gemini-computer-use:gemini-3.5-flash-lite", help="provider for the planner loop")
+    lb.add_argument(
+        "--planner", default="gemini-computer-use:gemini-3.5-flash-lite", help="provider for the planner loop"
+    )
     lb.add_argument("--decider", help="decider for the safety gate and check (default from config)")
     lb.add_argument("--stt", help="speech-to-text for the planner path")
     lb.add_argument("--freefall", help="path to the native client (default app/build/freefall-client)")
@@ -864,12 +1008,16 @@ def serve_notes(cfg: Config) -> list[str]:
     if not _vendor_has_key(cfg, cfg.provider):
         env = KEY_ENV_FOR.get(key_vendor or "", f"a {key_vendor} key")
         if from_app is not None:
-            notes.append(f"model {cfg.provider} needs {env}, which is not saved in Freefall.app: tasks will fail "
-                         "until you paste it in Settings > Models or pick another model")
+            notes.append(
+                f"model {cfg.provider} needs {env}, which is not saved in Freefall.app: tasks will fail "
+                "until you paste it in Settings > Models or pick another model"
+            )
         else:
-            notes.append(f"model {cfg.provider} needs {env}, which is not set: tasks will fail until you export "
-                         f"{env}=... before starting this brain, or pick another model. Keys saved in "
-                         "Freefall.app reach only the brain the app starts")
+            notes.append(
+                f"model {cfg.provider} needs {env}, which is not set: tasks will fail until you export "
+                f"{env}=... before starting this brain, or pick another model. Keys saved in "
+                "Freefall.app reach only the brain the app starts"
+            )
     elif key_vendor is not None:
         src = cfg.api_key_source(key_vendor)
         supplied = set(filter(None, (from_app or "").split(",")))
@@ -912,21 +1060,29 @@ def cmd_serve(args):
         from .point import PointerError, pointer_url
 
         try:
-            print(f"pointer lane: {cfg.pointer} at {pointer_url(cfg.pointer, cfg)} "
-                  "(used only by clients with a target app)", flush=True)
+            print(
+                f"pointer lane: {cfg.pointer} at {pointer_url(cfg.pointer, cfg)} "
+                "(used only by clients with a target app)",
+                flush=True,
+            )
         except PointerError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
-    print(f"brain listening on ws://{args.host}:{args.port}/v1/session "
-          f"(provider={cfg.provider} decider={cfg.decider})", flush=True)
+    print(
+        f"brain listening on ws://{args.host}:{args.port}/v1/session (provider={cfg.provider} decider={cfg.decider})",
+        flush=True,
+    )
     try:
         asyncio.run(serve(args.host, args.port, cfg))
     except OSError as exc:
         # 48 on macOS, 98 on Linux; Windows sockets report WSAEADDRINUSE (10048).
         if exc.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", None)):
             check = f"netstat -ano | findstr :{args.port}" if sys.platform == "win32" else f"lsof -i :{args.port}"
-            print(f"error: port {args.port} is already in use. Another brain may be running "
-                  f"(check with: {check}), or pass --port.", file=sys.stderr)
+            print(
+                f"error: port {args.port} is already in use. Another brain may be running "
+                f"(check with: {check}), or pass --port.",
+                file=sys.stderr,
+            )
             return 2
         raise
     except KeyboardInterrupt:
@@ -935,6 +1091,7 @@ def cmd_serve(args):
 
 def cmd_mcp(args):
     from .mcp import run
+
     run(args.http)
 
 

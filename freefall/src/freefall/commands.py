@@ -25,6 +25,7 @@ actually write: bullets, numbering, backticks, code fences, commas between
 numbers, `click(10, 20)` and smart quotes are accepted. Prose lines that do
 not start with a verb are ignored (kept in `LineParser.prose`).
 """
+
 from __future__ import annotations
 
 import re
@@ -35,14 +36,40 @@ from .act.keys import MODIFIERS, normalize_key, parse_combo
 
 INK_VERBS = {"circle", "arrow", "highlight", "clear"}
 VERBS = {
-    "move", "click", "double", "drag", "scroll", "type", "press", "hold", "release",
-    "wait", "inspect", "say", "done", "task", "note", "point", "focus", "open", "ink",
+    "move",
+    "click",
+    "double",
+    "drag",
+    "scroll",
+    "type",
+    "press",
+    "hold",
+    "release",
+    "wait",
+    "inspect",
+    "say",
+    "done",
+    "task",
+    "note",
+    "point",
+    "focus",
+    "open",
+    "ink",
 } | INK_VERBS
 VERB_ALIASES = {
-    "doubleclick": "double", "double_click": "double", "dblclick": "double",
-    "rightclick": "click", "right_click": "click", "mouse_move": "move", "hover": "move",
-    "key": "press", "hotkey": "press", "keypress": "press", "sleep": "wait",
-    "finish": "done", "write": "type",
+    "doubleclick": "double",
+    "double_click": "double",
+    "dblclick": "double",
+    "rightclick": "click",
+    "right_click": "click",
+    "mouse_move": "move",
+    "hover": "move",
+    "key": "press",
+    "hotkey": "press",
+    "keypress": "press",
+    "sleep": "wait",
+    "finish": "done",
+    "write": "type",
 }
 # Commands that change the outside world (used by safety and timing).
 # Element commands (internal verbs; the wire line is `press #N`, `type #N "..."`,
@@ -287,8 +314,13 @@ def _ink_line(verb: str, verb_word: str, rest: str, raw: str, index: int, in_bou
     n = {"circle": 3, "arrow": 4, "highlight": 4}[verb]
     v = _nums(tokens, n)
     if v is None or len(tokens) != n:
-        return bad({"circle": "circle needs X Y R", "arrow": "arrow needs X1 Y1 X2 Y2",
-                    "highlight": "highlight needs X Y W H"}[verb])
+        return bad(
+            {
+                "circle": "circle needs X Y R",
+                "arrow": "arrow needs X1 Y1 X2 Y2",
+                "highlight": "highlight needs X Y W H",
+            }[verb]
+        )
     if verb == "circle":
         if not in_bounds(v[0], v[1]):
             return bad(f"circle centre {v[0]},{v[1]} outside screenshot")
@@ -308,8 +340,9 @@ def _ink_line(verb: str, verb_word: str, rest: str, raw: str, index: int, in_bou
     return Command("highlight", {"x": v[0], "y": v[1], "w": v[2], "h": v[3]}, raw, index)
 
 
-def parse_line(line: str, *, width: int | None = None, height: int | None = None, index: int = 0,
-               elements=None) -> Parsed | None:
+def parse_line(
+    line: str, *, width: int | None = None, height: int | None = None, index: int = 0, elements=None
+) -> Parsed | None:
     """Parse one line. Returns None for blank lines and prose.
 
     `elements`: the element table the model was shown this turn (anything
@@ -621,8 +654,9 @@ class LineParser:
         return [p]
 
 
-def parse_all(text: str, *, width: int | None = None, height: int | None = None, space: str = PIXELS,
-              elements=None) -> list[Parsed]:
+def parse_all(
+    text: str, *, width: int | None = None, height: int | None = None, space: str = PIXELS, elements=None
+) -> list[Parsed]:
     p = LineParser(width=width, height=height, space=space, elements=elements)
     return p.feed(text) + p.flush()
 
