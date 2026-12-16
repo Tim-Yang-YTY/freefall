@@ -1,5 +1,6 @@
 """Audio sources yielding mono PCM16 chunks: WAV files (real-time paced or
 fast) and the live microphone (optional `voice` extra)."""
+
 from __future__ import annotations
 
 import array
@@ -12,7 +13,7 @@ CHUNK_MS = 30
 
 
 def read_wav(path: str | Path) -> tuple[bytes, int]:
-    """Return (mono PCM16LE bytes, sample_rate)."""
+    """Return (mono PCM16LE bytes, sample_rate). Reject incomplete frames before transcription."""
     with wave.open(str(path), "rb") as w:
         if w.getsampwidth() != 2:
             raise ValueError("only 16-bit PCM WAV is supported")
@@ -22,6 +23,9 @@ def read_wav(path: str | Path) -> tuple[bytes, int]:
         data = w.readframes(frames)
         if len(data) != frames * ch * 2:
             raise ValueError("truncated PCM WAV: audio ends before the declared frame count")
+        # getnframes() rounds down. A further read stays inside the WAV data chunk.
+        if w.readframes(1):
+            raise ValueError("truncated PCM WAV: incomplete final frame")
     if ch == 1:
         return data, rate
     samples = array.array("h")
@@ -56,7 +60,9 @@ def resample(pcm: bytes, src: int, dst: int) -> bytes:
     return out.tobytes()
 
 
-async def wav_chunks(path: str | Path, realtime: bool = True, chunk_ms: int = CHUNK_MS) -> AsyncIterator[tuple[bytes, int]]:
+async def wav_chunks(
+    path: str | Path, realtime: bool = True, chunk_ms: int = CHUNK_MS
+) -> AsyncIterator[tuple[bytes, int]]:
     pcm, rate = read_wav(path)
     step = rate * chunk_ms // 1000 * 2
     for i in range(0, len(pcm), step):
